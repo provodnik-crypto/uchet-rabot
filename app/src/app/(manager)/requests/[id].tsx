@@ -19,6 +19,7 @@ import { humanError } from '../../../lib/errors';
 import { requestRow, updateRequest, type RequestRow } from '../../../lib/manager';
 import {
   assignRequest,
+  cancelRequest,
   formatRegistered,
   lifecycleLabel,
   priorityLabel,
@@ -234,6 +235,18 @@ function RequestDetail({ r }: { r: RequestRow }) {
     });
   }
 
+  /** Отменить заявку: работы не засчитываются мастерам (добавлены по ошибке и т.п.). */
+  async function cancelWithReason() {
+    if (!(await confirm('Отменить заявку?', 'Работы не будут засчитаны мастерам. Вернуть отмену будет нельзя.', 'Отменить'))) return;
+    run('cancel', async () => {
+      await cancelRequest(r.id, closeReason.trim());
+      setIsOpen(false);
+      setClosing(false);
+      setCloseReason('');
+      reloadCard();
+    });
+  }
+
   return (
     <Screen status={cardQ} frame>
       <Text style={styles.number}>{requestLabel(r.number)}</Text>
@@ -266,7 +279,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
             <DueLine dueAt={r.due_at} status={r.status} isOpen={isOpen} />
           </>
         ) : null}
-        {!isOpen ? <Text style={styles.closed}>Закрыта</Text> : null}
+        {!isOpen ? <Text style={styles.closed}>{r.status === 'cancelled' ? 'Отменена' : 'Закрыта'}</Text> : null}
       </Card>
 
       {r.source === 'initiator' ? <InitiatorInfo requestId={r.id} dueAt={r.due_at} /> : null}
@@ -292,7 +305,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
           <BigButton title="Сохранить" loading={busy === 'save'} disabled={!!busy} onPress={save} />
         </>
       ) : null}
-      {message && failedKey !== 'priority' && failedKey !== 'resp' && !(closing && failedKey === 'open') ? (
+      {message && failedKey !== 'priority' && failedKey !== 'resp' && failedKey !== 'cancel' && !(closing && failedKey === 'open') ? (
         <Text style={styles.err}>{message}</Text>
       ) : null}
 
@@ -422,7 +435,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
             maxLength={300}
             placeholder="Например: товар убрали из магазина, заявка не нужна"
           />
-          {message && failedKey === 'open' ? <Text style={styles.err}>{message}</Text> : null}
+          {message && (failedKey === 'open' || failedKey === 'cancel') ? <Text style={styles.err}>{message}</Text> : null}
           <BigButton
             title="Закрыть заявку"
             variant="danger"
@@ -430,6 +443,20 @@ function RequestDetail({ r }: { r: RequestRow }) {
             disabled={!!busy || closeReason.trim().length < 3}
             onPress={closeWithReason}
           />
+          {card && card.status !== 'accepted' ? (
+            <>
+              <BigButton
+                title="Отменить заявку"
+                variant="secondary"
+                loading={busy === 'cancel'}
+                disabled={!!busy || closeReason.trim().length < 3}
+                onPress={cancelWithReason}
+              />
+              <Text style={styles.hint}>
+                «Отменить» — работы не будут засчитаны мастерам (например, добавленные по ошибке). Отмену нельзя вернуть, открыть снова тоже.
+              </Text>
+            </>
+          ) : null}
           <BigButton
             title="Не закрывать"
             variant="secondary"

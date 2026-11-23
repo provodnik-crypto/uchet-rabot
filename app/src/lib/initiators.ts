@@ -13,7 +13,7 @@ export type InitiatorRequest = {
   number: string;
   subject: string;
   operation: string;
-  /** 'closed' — закрыта МВСО (не «Принята»); показывается как «Закрыта». */
+  /** 'closed' — закрыта МВСО (не «Принята»); 'cancelled' — отменена (работы не засчитаны). */
   status: LifecycleStatus | 'closed';
   priority: number;
   place: string | null;
@@ -33,7 +33,7 @@ export type InitiatorCard = Omit<InitiatorRequest, 'created_at' | 'due_date'> & 
   photos: { path: string; thumb_path: string }[];
   /** Своя заявка (иначе — заявка отдела). */
   is_mine?: boolean;
-  /** Причина закрытия от МВСО (kind 'close' в ленте); есть у закрытых не «Принятых» заявок. */
+  /** Причина закрытия или отмены от МВСО (kinds 'close'/'cancel' в ленте); есть у закрытых не «Принятых» заявок. */
   close_comment?: string | null;
   /** Этап «Оценки»: свою выполненную заявку можно оценить (1–5 + комментарий). */
   can_rate?: boolean;

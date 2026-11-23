@@ -240,7 +240,7 @@ export default function RequestCardScreen() {
               .filter(Boolean)
               .join(' · ')}
           </Text>
-          {!r.is_open ? <Text style={styles.red}>Заявка закрыта</Text> : null}
+          {!r.is_open ? <Text style={styles.red}>{r.status === 'cancelled' ? 'Заявка отменена МВСО' : 'Заявка закрыта'}</Text> : null}
           {isMember && !r.is_responsible ? <Text style={styles.meta}>Вы напарник: работы вносит {r.responsible_name}, работа засчитывается всем исполнителям.</Text> : null}
         </Section>
       </TourTarget>

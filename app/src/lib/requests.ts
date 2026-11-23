@@ -204,7 +204,7 @@ export const importApply = (p: ImportPayload) =>
 // ---------- Список открытых заявок ----------
 export type RequestFilter = 'all' | 'mine' | 'contractor';
 // ---------- Статусы и приоритет ----------
-export type LifecycleStatus = 'waiting' | 'in_work' | 'review' | 'accepted' | 'contractor' | 'paused';
+export type LifecycleStatus = 'waiting' | 'in_work' | 'review' | 'accepted' | 'contractor' | 'paused' | 'cancelled';
 export const lifecycleLabel: Record<LifecycleStatus, string> = {
   waiting: 'Ожидает',
   in_work: 'В работе',
@@ -212,6 +212,7 @@ export const lifecycleLabel: Record<LifecycleStatus, string> = {
   accepted: 'Принята',
   contractor: 'У подрядчика',
   paused: 'Приостановлена',
+  cancelled: 'Отменена',
 };
 /** 1 — срочно … 4 — низкий. */
 export type Priority = 1 | 2 | 3 | 4;
@@ -331,7 +332,7 @@ export type RequestEvent = {
   deleted?: boolean;
   kind:
     | 'take' | 'refuse' | 'send' | 'accept' | 'return' | 'priority' | 'assign' | 'responsible' | 'contractor' | 'plan' | 'migrate' | 'comment' | 'create'
-    | 'pause_request' | 'pause' | 'pause_reject' | 'resume' | 'close';
+    | 'pause_request' | 'pause' | 'pause_reject' | 'resume' | 'close' | 'cancel';
   at: string;
   from: LifecycleStatus | null;
   to: LifecycleStatus | null;
@@ -359,6 +360,7 @@ export const eventLabel: Record<RequestEvent['kind'], string> = {
   pause_reject: 'Приостановку отклонил',
   resume: 'Снова в работе',
   close: 'Закрыл заявку',
+  cancel: 'Отменил заявку',
 };
 
 /** Подпись события; незнакомое (из новой версии базы) не роняет экран. */
@@ -575,6 +577,9 @@ export const assignRequest = (id: number, employeeId: number | null, contractor:
 /** Закрыть (с причиной, если заявка не «Принята») или открыть снова. */
 export const setRequestOpen = (id: number, open: boolean, comment?: string) =>
   rpc<void>('set_request_open', { p_id: id, p_open: open, p_comment: comment ?? null });
+/** Отменить заявку (МВСО): работы не засчитываются мастерам, открыть снова нельзя. */
+export const cancelRequest = (id: number, comment: string) =>
+  rpc<void>('cancel_request', { p_id: id, p_comment: comment });
 
 // ---------- Старые заявки: закрыть пачкой ----------
 export type OldRequest = { id: number; number: string; operation: string | null; description: string | null; registered_at: string };

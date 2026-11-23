@@ -29,6 +29,7 @@ export function requestTone(r: {
   hold?: string | null;
 }): { tone: StatusTone; label: string } {
   if (r.status === 'closed') return { tone: 'closed', label: 'Закрыта' };
+  if (r.status === 'cancelled') return { tone: 'closed', label: 'Отменена' };
   if (r.status === 'contractor' || (r.contractor && r.status === 'waiting')) return { tone: 'contractor', label: 'Подрядчик' };
   if ((r.status === 'in_work' || r.status === 'paused') && r.returned) return { tone: 'returned', label: 'Вернули' };
   if (r.status === 'in_work' && r.busyName) return { tone: 'busy', label: `В работе · ${r.busyName}` };

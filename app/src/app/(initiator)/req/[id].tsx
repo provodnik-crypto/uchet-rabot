@@ -112,6 +112,11 @@ export default function InitiatorRequestScreen() {
               Заявка закрыта МВСО{r.close_comment ? `. Причина: ${r.close_comment}` : null}
             </Text>
           ) : null}
+          {r.status === 'cancelled' ? (
+            <Text style={styles.note}>
+              Заявка отменена{r.close_comment ? `. Причина: ${r.close_comment}` : null}
+            </Text>
+          ) : null}
           {r.can_rate ? (
             <Card style={styles.rateCard}>
               <Text style={styles.rateTitle}>Оцените, насколько вы довольны выполненной заявкой</Text>
