@@ -13,13 +13,14 @@ import { BigButton } from './BigButton';
 import { Card } from './Card';
 import { Chip } from './Chip';
 import { Field } from './Field';
+import { MastersStatus } from './Masters';
 
 /**
  * Новая заявка без номера ITSM: номер (1, 2, 3…) выдаёт сервер по порядку.
  * Мастер — заявка сразу «В работе» у него; руководитель — «Ожидает», можно сразу назначить мастеру.
  */
 export function ManualRequestForm({ manager, onCreated }: { manager: boolean; onCreated: (r: { id: number; number: string; queued?: boolean }) => void }) {
-  const { data: masters } = useFocusQuery(() => (manager ? listMasters() : Promise.resolve([])));
+  const mastersQ = useFocusQuery(() => (manager ? listMasters() : Promise.resolve([])));
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [assignee, setAssignee] = useState<number | null>(null);
@@ -60,9 +61,10 @@ export function ManualRequestForm({ manager, onCreated }: { manager: boolean; on
       {manager ? (
         <>
           <Text style={styles.label}>Назначить сразу (необязательно)</Text>
+          <MastersStatus q={mastersQ} />
           <View style={styles.chips}>
             <Chip label="Никому" selected={assignee == null} onPress={() => setAssignee(null)} />
-            {(masters ?? []).map((m) => (
+            {(mastersQ.data ?? []).map((m) => (
               <Chip key={m.id} label={m.display_name} selected={assignee === m.id} onPress={() => setAssignee(m.id)} />
             ))}
           </View>

@@ -39,6 +39,7 @@ import { ScrollIntoView } from '../../../components/ScrollIntoView';
 import { TourTarget } from '../../../lib/tour';
 import { RequestExtras } from '../../../components/RequestExtras';
 import { RequestTitle } from '../../../components/RequestTitle';
+import { MastersStatus } from '../../../components/Masters';
 import { useFocusQuery } from '../../../lib/useQuery';
 import { colors, font, lineHeight, opacity, radius, space, stroke } from '../../../theme';
 
@@ -394,7 +395,8 @@ export default function RequestCardScreen() {
 
 /** «Взять в работу»: напарники (если работаете вместе). */
 function TakePanel({ requestId, meId, onDone, onCancel }: { requestId: number; meId: number; onDone: () => void; onCancel: () => void }) {
-  const { data: masters } = useFocusQuery(listMasters);
+  const mastersQ = useFocusQuery(listMasters);
+  const masters = mastersQ.data ?? [];
   const [members, setMembers] = useState<number[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -413,8 +415,9 @@ function TakePanel({ requestId, meId, onDone, onCancel }: { requestId: number; m
   return (
     <Section title="Взять в работу">
       <Text style={styles.body}>Напарники (если работаете вместе)</Text>
+      <MastersStatus q={mastersQ} />
       <View style={styles.chips}>
-        {(masters ?? [])
+        {masters
           .filter((m) => m.id !== meId)
           .map((m) => (
             <Chip

@@ -12,6 +12,7 @@ import { RequestTitle } from '../../../components/RequestTitle';
 import { WorksMoney } from '../../../components/WorksMoney';
 import { Screen } from '../../../components/Screen';
 import { StateView } from '../../../components/StateView';
+import { MastersStatus } from '../../../components/Masters';
 import { confirm } from '../../../lib/confirm';
 import { formatDate } from '../../../lib/dates';
 import { humanError } from '../../../lib/errors';
@@ -133,7 +134,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
   const cardQ = useFocusQuery(() => requestCard({ id: r.id }), { key: `card:${r.id}`, persist: false });
   const { data: card, reload: reloadCard } = cardQ;
   useFocusEffect(useCallback(() => void markRequestRead(r.id), [r.id]));
-  const { data: masters } = useFocusQuery(listMasters);
+  const mastersQ = useFocusQuery(listMasters);
   const [assignee, setAssignee] = useState<number | null>(r.assignee_id);
   const [contractor, setContractor] = useState(r.to_contractor);
   const [isOpen, setIsOpen] = useState(r.is_open);
@@ -357,6 +358,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
         {card && (card.status === 'in_work' || card.status === 'waiting' || card.status === 'paused') && isOpen ? (
           <>
             <Text style={styles.label}>{card.status === 'in_work' ? 'Переназначить или снять с мастера' : 'Отдать в работу мастеру'}</Text>
+            <MastersStatus q={mastersQ} />
             <View style={styles.chips}>
               {card.status !== 'waiting' ? (
                 <Chip
@@ -367,7 +369,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
                   }}
                 />
               ) : null}
-              {(masters ?? []).map((m) => (
+              {(mastersQ.data ?? []).map((m) => (
                 <Chip
                   key={m.id}
                   label={m.display_name}

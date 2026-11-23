@@ -3,12 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import { formatDate } from '../lib/dates';
 import { humanError } from '../lib/errors';
 import { setWorkHelpers, splitMyWork, workHelperIds, type RequestWork } from '../lib/requests';
-import { formatQuantity, listMasters, parseQuantity } from '../lib/shift';
-import { useFocusQuery } from '../lib/useQuery';
+import { formatQuantity, listMasters, parseQuantity, type Person } from '../lib/shift';
+import { useFocusQuery, type QueryState } from '../lib/useQuery';
 import { colors, font, space, stroke } from '../theme';
 import { BigButton } from './BigButton';
 import { Chip } from './Chip';
 import { Field } from './Field';
+import { MastersStatus } from './Masters';
 import { Text } from './Text';
 
 type Mode = 'master' | 'manager';
@@ -34,8 +35,9 @@ export function WorkHelpers({
   editable: boolean;
   onChanged: () => void;
 }) {
-  const { data: masters } = useFocusQuery(listMasters);
-  const names = new Map((masters ?? []).map((m) => [m.id, m.display_name]));
+  const mastersQ = useFocusQuery(listMasters);
+  const masters = mastersQ.data ?? [];
+  const names = new Map(masters.map((m) => [m.id, m.display_name]));
   if (!works.length) return null;
   return (
     <View>
@@ -45,8 +47,9 @@ export function WorkHelpers({
           w={w}
           first={i === 0}
           mainId={w.main_id ?? mainId}
-          masters={masters ?? []}
+          masters={masters}
           names={names}
+          mastersQ={mastersQ}
           canEdit={!!w.id && (mode === 'manager' ? editable && w.status !== 'rejected' : !!w.can_edit)}
           canSplit={mode === 'master' && !!w.id && !!w.can_edit}
           onChanged={onChanged}
@@ -62,6 +65,7 @@ function WorkRow({
   mainId,
   masters,
   names,
+  mastersQ,
   canEdit,
   canSplit,
   onChanged,
@@ -71,6 +75,7 @@ function WorkRow({
   mainId: number | null;
   masters: { id: number; display_name: string }[];
   names: Map<number, string>;
+  mastersQ: QueryState<Person[]>;
   canEdit: boolean;
   canSplit: boolean;
   onChanged: () => void;
@@ -123,6 +128,7 @@ function WorkRow({
 
       {panel === 'helpers' ? (
         <View style={styles.panel}>
+          <MastersStatus q={mastersQ} />
           <View style={styles.chips}>
             {masters
               .filter((m) => m.id !== mainId)
