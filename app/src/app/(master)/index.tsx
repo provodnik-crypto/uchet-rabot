@@ -128,7 +128,7 @@ export default function MasterHome() {
 
   return (
     <Screen
-      status={[entriesQ, monthQ, teamQ, mineQ, notesQ]}
+      status={[entriesQ, monthQ, teamQ, mineQ, notesQ, openQ, cardQ]}
       frame
       tabs
       footer={<BottomTabs />}

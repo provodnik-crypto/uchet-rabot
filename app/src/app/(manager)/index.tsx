@@ -92,7 +92,7 @@ export default function ManagerHome() {
     if (focused && data) autoStart('manager', false);
   }, [focused, data, autoStart]);
   return (
-    <Screen status={[dashQ, reviewQ, notesQ, countsQ, awaitingQ]} frame>
+    <Screen status={[dashQ, reviewQ, notesQ, countsQ, awaitingQ, ratingQ]} frame>
       <View style={styles.top}>
         <View style={styles.flex}>
           <Text style={styles.hello}>{me?.displayName}</Text>

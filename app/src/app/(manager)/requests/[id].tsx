@@ -147,16 +147,20 @@ function RequestDetail({ r }: { r: RequestRow }) {
   const itsm = r.source === 'itsm';
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // Какое действие упало — чтобы показать ошибку рядом с его кнопками, а не вверху экрана.
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const [rejectText, setRejectText] = useState('');
 
   async function save() {
     setBusy('save');
     setMessage(null);
+    setFailedKey(null);
     try {
       await updateRequest(r.id, { subject: subject.trim() || null });
       router.back();
     } catch (e) {
       setMessage(humanError(e));
+      setFailedKey('save');
     } finally {
       setBusy(null);
     }
@@ -165,10 +169,12 @@ function RequestDetail({ r }: { r: RequestRow }) {
   async function run(key: string, fn: () => Promise<void>) {
     setBusy(key);
     setMessage(null);
+    setFailedKey(null);
     try {
       await fn();
     } catch (e) {
       setMessage(humanError(e));
+      setFailedKey(key);
     } finally {
       setBusy(null);
     }
@@ -285,7 +291,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
           <BigButton title="Сохранить" loading={busy === 'save'} disabled={!!busy} onPress={save} />
         </>
       ) : null}
-      {message ? <Text style={styles.err}>{message}</Text> : null}
+      {message && failedKey !== 'priority' && failedKey !== 'resp' ? <Text style={styles.err}>{message}</Text> : null}
 
       <TourTarget id="rdetail.state">
       <Card style={styles.card}>
@@ -345,6 +351,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
                 />
               ))}
             </View>
+            {message && failedKey === 'priority' ? <Text style={styles.err}>{message}</Text> : null}
           </>
         ) : null}
         {card && (card.status === 'in_work' || card.status === 'waiting' || card.status === 'paused') && isOpen ? (
@@ -384,7 +391,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
               У мастера одна заявка в работе. Занятому можно отдать только «Срочно» — его текущая приостановится и вернётся сама, когда он отправит срочную.
               «Снять» — заявка снова «Ожидает», мастер может взять другую.
             </Text>
-            {message ? <Text style={styles.err}>{message}</Text> : null}
+            {message && failedKey === 'resp' ? <Text style={styles.err}>{message}</Text> : null}
           </>
         ) : null}
       </Card>

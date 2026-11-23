@@ -86,7 +86,12 @@ export default function LoginScreen() {
           </Pressable>
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <BigButton title="Войти" onPress={submit} loading={busy} />
-          <Pressable onPress={() => router.push('/claim')} hitSlop={space.s8} style={styles.claim}>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => router.push('/claim')}
+            hitSlop={space.s8}
+            style={styles.claim}
+          >
             <Text style={styles.claimText}>Первый вход по LDAP — заявки из магазина</Text>
           </Pressable>
           <Text style={styles.note}>Нет логина? Его выдаёт МВСО.</Text>
@@ -107,7 +112,7 @@ const styles = StyleSheet.create({
   tick: { fontSize: font.lead, fontWeight: '800' },
   showText: { fontSize: font.body },
   error: { color: colors.danger, fontSize: font.body },
-  claim: { minHeight: 32, alignSelf: 'center', justifyContent: 'center' },
+  claim: { minHeight: touch.min, alignSelf: 'center', justifyContent: 'center' },
   claimText: { fontSize: font.small, fontWeight: '600', color: colors.black },
   note: { color: colors.muted, fontSize: font.small, textAlign: 'center' },
   warn: { gap: space.s16 },

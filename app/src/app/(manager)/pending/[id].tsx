@@ -48,8 +48,17 @@ export default function PendingEntryScreen() {
 
   useEffect(() => {
     if (mode !== 'replace' || q.trim().length < 2) return setFound([]);
-    const t = setTimeout(() => searchWork(q, null, null, 20).then(setFound).catch(() => setFound([])), 300);
-    return () => clearTimeout(t);
+    // защита от гонки: поздний ответ на старый запрос не перезаписывает свежий
+    let alive = true;
+    const t = setTimeout(() => {
+      searchWork(q, null, null, 20)
+        .then((r) => alive && setFound(r))
+        .catch(() => alive && setFound([]));
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
   }, [q, mode]);
 
   useEffect(() => {

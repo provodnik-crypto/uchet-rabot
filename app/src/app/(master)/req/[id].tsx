@@ -381,7 +381,11 @@ export default function RequestCardScreen() {
         </Section>
       ) : null}
 
-      {message ? <Text style={styles.note}>{message}</Text> : null}
+      {message ? (
+        <ScrollIntoView>
+          <Text style={styles.note}>{message}</Text>
+        </ScrollIntoView>
+      ) : null}
 
       <RequestFeed requestId={r.id} events={r.events} onSent={reload} />
     </Screen>

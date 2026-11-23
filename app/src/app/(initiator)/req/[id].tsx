@@ -166,7 +166,9 @@ export default function InitiatorRequestScreen() {
           ) : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </Card>
-      ) : null}
+      ) : (
+        <Text style={styles.note}>Заявка не найдена</Text>
+      )}
     </Screen>
   );
 }

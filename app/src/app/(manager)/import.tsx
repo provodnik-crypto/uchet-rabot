@@ -79,8 +79,9 @@ export default function ImportScreen() {
       if (!f) return;
       if (f.missingColumns.length) throw new Error(`В файле нет столбцов: ${f.missingColumns.join(', ')}`);
       const c = await importContext(Array.from(new Set(f.rows.map((r) => r.number))));
-      reset();
+      // сброс только после успешной подготовки фото: если подготовка упадёт, выбранный файл и прежний план не потеряются
       const prepared = await prepareItsmPhotos(f.rows, setProgress);
+      reset();
       // байты картинок больше не нужны — освобождаем память
       for (const r of f.rows) r.photos = [];
       setPhotos(prepared.photos);

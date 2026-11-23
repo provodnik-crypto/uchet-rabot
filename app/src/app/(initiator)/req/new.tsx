@@ -10,6 +10,7 @@ import { Screen } from '../../../components/Screen';
 import { SelectField } from '../../../components/SelectField';
 import { Text } from '../../../components/Text';
 import { humanError } from '../../../lib/errors';
+import { ScrollIntoView } from '../../../components/ScrollIntoView';
 import {
   addDepartmentByName,
   createInitiatorRequest,
@@ -191,7 +192,11 @@ export default function NewInitiatorRequestScreen() {
         {materials.trim() ? <ReviewRow label="Материалы" value={materials} /> : null}
         {deptName ? <ReviewRow label="Отдел" value={deptName} /> : null}
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? (
+          <ScrollIntoView>
+            <Text style={styles.error}>{error}</Text>
+          </ScrollIntoView>
+        ) : null}
       </Screen>
     );
   }
@@ -278,7 +283,11 @@ export default function NewInitiatorRequestScreen() {
         style={styles.wideInput}
       />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <ScrollIntoView>
+          <Text style={styles.error}>{error}</Text>
+        </ScrollIntoView>
+      ) : null}
     </Screen>
   );
 }
