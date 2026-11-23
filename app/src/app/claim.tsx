@@ -23,6 +23,8 @@ export default function ClaimScreen() {
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<TextInput>(null);
   const repeatRef = useRef<TextInput>(null);
+  // Пароль уже создан на сервере (claim прошёл, а вход оборвался) — повторный claim не нужен.
+  const claimedRef = useRef<{ ldap: string; password: string } | null>(null);
 
   async function submit() {
     const code = ldap.trim();
@@ -32,12 +34,22 @@ export default function ClaimScreen() {
     setError(null);
     setBusy(true);
     try {
-      await adminUsers({ action: 'claim_initiator', ldap: code, password });
+      const claimed = claimedRef.current;
+      if (!(claimed && claimed.ldap === code && claimed.password === password)) {
+        await adminUsers({ action: 'claim_initiator', ldap: code, password });
+        claimedRef.current = { ldap: code, password };
+      }
       // учётная запись создана — входим обычным способом (логин = LDAP)
       await signIn(code, password);
       router.replace('/');
     } catch (e) {
-      setError(humanError(e));
+      const done = claimedRef.current;
+      setError(
+        done && done.ldap === ldap.trim() && done.password === password
+          ? 'Пароль создан, но войти не удалось — проверьте интернет и попробуйте ещё раз.'
+          : humanError(e),
+      );
+    } finally {
       setBusy(false);
     }
   }
