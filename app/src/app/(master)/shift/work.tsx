@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { requestLabel } from '../../../lib/requests';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, BackHandler, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Text';
 import { BigButton } from '../../../components/BigButton';
 import { Card } from '../../../components/Card';
@@ -107,6 +107,19 @@ export default function WorkPickerScreen() {
     if (subcategory !== undefined) setSubcategory(undefined);
     else setCategory(null);
   };
+
+  // Системный Назад поднимается по уровням категорий, а не закрывает весь выбор работы (UX-20).
+  // На корневом уровне и вне «Категорий» ничего не перехватываем — Назад закрывает экран как раньше.
+  useEffect(() => {
+    if (searching || tab !== 'categories' || !category) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      back();
+      return true;
+    });
+    return () => sub.remove();
+    // back читает subcategory — handler должен обновляться вместе с ней
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searching, tab, category, subcategory]);
 
   const emptyText = searching
     ? 'В прайсе ничего не нашлось. Нажмите «Работы нет в прайсе».'
