@@ -31,7 +31,6 @@ export default function NewInitiatorRequestScreen() {
   const [place, setPlace] = useState('');
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
   const [urgent, setUrgent] = useState(false);
-  const [urgentReason, setUrgentReason] = useState('');
   const [materials, setMaterials] = useState('');
   const [newDept, setNewDept] = useState('');
   const [addingDept, setAddingDept] = useState(false);
@@ -88,13 +87,12 @@ export default function NewInitiatorRequestScreen() {
   }
 
   function validate(): string | null {
-    if (!category) return 'Выберите, что нужно сделать';
+    if (!category) return 'Выберите категорию заявки';
     if (description.trim().length < 3) return 'Опишите задачу';
     if (description.trim().length > 200) return 'Описание: до 200 знаков';
     if (!deptId) return 'Отдел не задан в профиле — выберите свой отдел перед созданием заявки';
     if (!place.trim()) return 'Укажите место проведения работ: аллея, подиум, бокс';
     if (photos.filter((p) => p.path || p.localUri).length < 1) return 'Добавьте минимум одно фото — без него заявку не принять';
-    if (urgent && !urgentReason.trim()) return 'Укажите, почему это срочно';
     return null;
   }
 
@@ -139,7 +137,6 @@ export default function NewInitiatorRequestScreen() {
         place: place.trim(),
         due: null,
         urgent: urgent,
-        urgentReason: urgent ? urgentReason.trim() : null,
         safety: urgent,
         materials: materials.trim() || null,
         photos: toPayload(photos.map((p) => uploaded.get(p.key) ?? p)),
@@ -172,7 +169,7 @@ export default function NewInitiatorRequestScreen() {
           Проверьте всё, что написали. «Подтверждаю» — отправить заявку, «Изменить» — вернуться и поправить.
         </Text>
 
-        <ReviewRow label="Что сделать" value={category ?? ''} />
+        <ReviewRow label="Категория заявки" value={category ?? ''} />
         <ReviewRow label="Опишите задачу" value={description} />
         <ReviewRow label="Место проведения работ" value={place} />
 
@@ -187,7 +184,7 @@ export default function NewInitiatorRequestScreen() {
         </View>
 
         {urgent ? (
-          <ReviewRow label="Срочно · безопасность" value={urgentReason.trim() || 'Связана с безопасностью'} />
+          <ReviewRow label="Заявка по безопасности" value="Да — требует реакции МВСО" />
         ) : (
           <ReviewRow label="Срок" value="Назначит МВСО" />
         )}
@@ -206,7 +203,7 @@ export default function NewInitiatorRequestScreen() {
     >
       <Text style={styles.hint}>Поля со звёздочкой — обязательные. Фото помогает мастеру понять задачу.</Text>
 
-      <Text style={styles.label}>Что сделать *</Text>
+      <Text style={styles.label}>Категория заявки *</Text>
       <View style={styles.chips}>
         {WORK_CATEGORIES.map((c) => (
           <Chip key={c} label={c} selected={category === c} onPress={() => setCategory(c)} />
@@ -262,23 +259,13 @@ export default function NewInitiatorRequestScreen() {
         <PhotoPicker photos={photos} onChange={setPhotos} required caption="Добавьте минимум одно фото" />
       </View>
 
-      <View style={styles.due}>
+      <View>
         <Chip
           label="Срочно. Заявка связана с безопасностью"
           selected={urgent}
+          danger
           onPress={() => setUrgent((u) => !u)}
         />
-        {urgent ? (
-          <Field
-            label="Почему срочно *"
-            value={urgentReason}
-            onChangeText={setUrgentReason}
-            maxLength={200}
-            placeholder="Безопасность / монетизация / другое"
-          />
-        ) : (
-          <Text style={styles.hint}>Срок назначит МВСО</Text>
-        )}
       </View>
 
       <Field
@@ -314,7 +301,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s8 },
   newDept: { gap: space.s8 },
   link: { fontSize: font.small, color: colors.secondary, fontWeight: '600' },
-  due: { gap: space.s8 },
   error: { color: colors.danger, fontSize: font.body },
   // поля ввода выше: текст виден целиком, поле не уходит под клавиатуру (Screen + useKeepAboveKeyboard)
   tallInput: { minHeight: 128, textAlignVertical: 'top' },

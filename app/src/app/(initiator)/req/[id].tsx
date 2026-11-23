@@ -72,7 +72,7 @@ export default function InitiatorRequestScreen() {
           </View>
           <Text style={styles.subject}>{r.subject}</Text>
           <Text style={styles.line}>
-            Что сделать: <Text style={styles.strong}>{r.operation}</Text>
+            Категория заявки: <Text style={styles.strong}>{r.operation}</Text>
           </Text>
           <Text style={styles.line}>
             Где: <Text style={styles.strong}>{r.department_name ?? '—'}</Text>

@@ -74,7 +74,6 @@ export type NewInitiatorRequest = {
   /** «К дате»: YYYY-MM-DD; для «Планово» и «Срочно» — null. */
   due?: string | null;
   urgent?: boolean;
-  urgentReason?: string | null;
   /** Кнопка «Срочно. Заявка связана с безопасностью»: МВСО видит метку «Безопасность». */
   safety?: boolean;
   materials?: string | null;
@@ -90,7 +89,7 @@ export async function createInitiatorRequest(input: NewInitiatorRequest): Promis
     p_place: input.place,
     p_due: input.urgent ? null : (input.due ?? null),
     p_urgent: input.urgent ?? false,
-    p_urgent_reason: input.urgent ? (input.urgentReason ?? null) : null,
+    p_urgent_reason: null,
     p_safety: input.safety ?? false,
     p_materials: input.materials ?? null,
     p_photos: input.photos,
