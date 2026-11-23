@@ -7,6 +7,7 @@ import { Card } from '../../../components/Card';
 import { Field } from '../../../components/Field';
 import { PhotoStrip } from '../../../components/PhotoStrip';
 import { Screen, useScreenRefresh } from '../../../components/Screen';
+import { StateView } from '../../../components/StateView';
 import { PriorityPill, requestTone, StatusPill } from '../../../components/StatusPill';
 import { Text } from '../../../components/Text';
 import {
@@ -167,7 +168,7 @@ export default function InitiatorRequestScreen() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </Card>
       ) : (
-        <Text style={styles.note}>Заявка не найдена</Text>
+        <StateView loading={q.loading} error={q.error} onRetry={q.reload} empty="Заявка не найдена" />
       )}
     </Screen>
   );
