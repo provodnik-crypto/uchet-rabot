@@ -171,7 +171,7 @@ export default function RequestsScreen() {
           {r.status === 'paused' ? <Text style={styles.nowWarn}>{holdText(r.hold_reason, r.hold_number)}</Text> : null}
           <Text style={styles.number}>
             {requestLabel(r.number)}
-            {r.source === 'itsm' && !r.is_open ? <Text style={styles.closed}>  закрыта</Text> : null}
+            {!r.is_open ? <Text style={styles.closed}>  закрыта</Text> : null}
           </Text>
           {r.operation ? <Text style={styles.meta}>{r.operation}</Text> : null}
           <DueLine dueAt={r.due_at} status={r.status} isOpen={r.is_open} />
