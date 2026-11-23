@@ -1,4 +1,4 @@
-import { Alert, Platform } from 'react-native';
+import { openDialog } from '../components/AppDialog';
 import { confirm } from './confirm';
 import { employeeOpenRequests, releaseEmployeeRequests, requestCard, requestLabel, settleRequestWorks, type LifecycleStatus, type RequestWork } from './requests';
 
@@ -19,19 +19,17 @@ export async function settleBeforeLeaving(
   if (!n) return true;
   const title = `${action}: работ мастера ждут приёмки — ${n}`;
   const message = 'Заявку уже не примут. Засчитать эти работы мастеру (войдут в суммы) или не засчитывать?';
-  const choice = await new Promise<boolean | null>((resolve) => {
-    if (Platform.OS === 'web') {
-      resolve(window.confirm(`${title}\n\n${message}\n\nОК — засчитать, Отмена — не засчитывать`));
-      return;
-    }
-    Alert.alert(title, message, [
-      { text: 'Отмена', style: 'cancel', onPress: () => resolve(null) },
-      { text: 'Не засчитывать', style: 'destructive', onPress: () => resolve(false) },
-      { text: 'Засчитать', onPress: () => resolve(true) },
-    ]);
+  const choice = await openDialog({
+    title,
+    message,
+    buttons: [
+      { text: 'Отмена', style: 'cancel' },
+      { text: 'Не засчитывать', style: 'destructive' },
+      { text: 'Засчитать' },
+    ],
   });
-  if (choice === null) return false;
-  await settleRequestWorks(requestId, choice);
+  if (choice === 0) return false;
+  await settleRequestWorks(requestId, choice === 2);
   return true;
 }
 
@@ -47,20 +45,19 @@ export async function releaseBeforeDeactivate(employeeId: number, name: string):
   if (!(await confirm(`Отключить ${name}?`, lines.join('\n'), 'Отключить'))) return false;
   let credit: boolean | null = null;
   if (awaiting) {
-    credit = await new Promise<boolean | null>((resolve) => {
-      const title = `Его работ ждут приёмки: ${awaiting}`;
-      const message = 'Заявки уйдут от него. Засчитать эти работы ему (войдут в суммы) или не засчитывать?';
-      if (Platform.OS === 'web') {
-        resolve(window.confirm(`${title}\n\n${message}\n\nОК — засчитать, Отмена — не засчитывать`));
-        return;
-      }
-      Alert.alert(title, message, [
-        { text: 'Отмена', style: 'cancel', onPress: () => resolve(null) },
-        { text: 'Не засчитывать', style: 'destructive', onPress: () => resolve(false) },
-        { text: 'Засчитать', onPress: () => resolve(true) },
-      ]);
+    const title = `Его работ ждут приёмки: ${awaiting}`;
+    const message = 'Заявки уйдут от него. Засчитать эти работы ему (войдут в суммы) или не засчитывать?';
+    const choice = await openDialog({
+      title,
+      message,
+      buttons: [
+        { text: 'Отмена', style: 'cancel' },
+        { text: 'Не засчитывать', style: 'destructive' },
+        { text: 'Засчитать' },
+      ],
     });
-    if (credit === null) return false;
+    if (choice === 0) return false;
+    credit = choice === 2;
   }
   if (info.requests.length || info.assigned) await releaseEmployeeRequests(employeeId, credit);
   return true;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Image, StyleSheet, View } from 'react-native';
+import { Keyboard, Image, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import { openDialog } from '../../../components/AppDialog';
 import { AppHeader } from '../../../components/AppHeader';
 import { BigButton } from '../../../components/BigButton';
 import { Chip } from '../../../components/Chip';
@@ -102,6 +103,8 @@ export default function NewInitiatorRequestScreen() {
     const problem = validate();
     if (problem) return setError(problem);
     setError(null);
+    // клавиатура не должна мешать экрану проверки и диалогу отправки (жалоба 23.11)
+    Keyboard.dismiss();
     setStep('review');
   }
 
@@ -145,9 +148,11 @@ export default function NewInitiatorRequestScreen() {
       forgetLocalPhotos(photos);
       setBusy(false);
       setProgress('');
-      Alert.alert('Готово', `Заявка № ${res.number} отправлена МВСО.`, [
-        { text: 'Отлично', onPress: () => router.replace('/') },
-      ]);
+      await openDialog({
+        title: 'Готово',
+        message: `Заявка № ${res.number} отправлена МВСО.`,
+        buttons: [{ text: 'Отлично', onPress: () => router.replace('/') }],
+      });
     } catch (e) {
       setError(humanError(e));
       setBusy(false);

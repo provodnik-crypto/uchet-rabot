@@ -1,6 +1,7 @@
 // Заявки из ITSM: выбор файла, предпросмотр, загрузка, список для мастера, назначение.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
+import { openDialog } from '../components/AppDialog';
 import { parseItsmFile, type ItsmFile, type ItsmRow } from './itsm';
 import { forgetLocalPhotos, photoFromBytes, toPayload, uploadAll, type DraftPhoto } from './workPhotos';
 import { humanError } from './errors';
@@ -128,10 +129,11 @@ export async function attachCreatedPhotos(requestId: number, number: string, pho
     await addRequestPhotos(requestId, photos, onProgress);
     forgetLocalPhotos(photos);
   } catch (e) {
-    Alert.alert(
-      `${requestLabel(number)} создана, фото не сохранились`,
-      `${humanError(e)}. Откройте заявку и нажмите «Добавить фото».`,
-    );
+    await openDialog({
+      title: `${requestLabel(number)} создана, фото не сохранились`,
+      message: `${humanError(e)}. Откройте заявку и нажмите «Добавить фото».`,
+      buttons: [{ text: 'Понятно' }],
+    });
   }
 }
 /** Помощники позиции (без основного исполнителя). Пусто — вся позиция основному. Доля — поровну внутри позиции. */

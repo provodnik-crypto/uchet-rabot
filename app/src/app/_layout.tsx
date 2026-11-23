@@ -7,6 +7,7 @@ import { Text } from '../components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BigButton } from '../components/BigButton';
 import { UpdateBanner } from '../components/UpdateBanner';
+import { AppDialogHost } from '../components/AppDialog';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { installCrashLog, setCurrentScreen } from '../lib/errorLog';
 import { useAppUpdate } from '../lib/appUpdate';
@@ -26,6 +27,7 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <TourProvider>
           <UpdateBanner />
+          <AppDialogHost />
           <RootStack />
         </TourProvider>
       </AuthProvider>

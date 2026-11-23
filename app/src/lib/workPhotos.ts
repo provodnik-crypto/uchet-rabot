@@ -1,4 +1,5 @@
-import { Alert, Linking, Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
+import { openDialog } from '../components/AppDialog';
 import { supabase, viaServerBase } from './supabase';
 import { uuid } from './today';
 
@@ -24,24 +25,28 @@ const THUMB_SIDE = 320;
 const TARGET_BYTES = 420 * 1024;
 
 // ---------- Разрешения: спрашиваем только при нажатии, с объяснением ----------
-function ask(title: string, message: string, ok: string): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(true);
-  return new Promise((resolve) =>
-    Alert.alert(title, message, [
-      { text: 'Не сейчас', style: 'cancel', onPress: () => resolve(false) },
-      { text: ok, onPress: () => resolve(true) },
-    ]),
-  );
+async function ask(title: string, message: string, ok: string): Promise<boolean> {
+  const index = await openDialog({
+    title,
+    message,
+    buttons: [
+      { text: 'Не сейчас', style: 'cancel' },
+      { text: ok },
+    ],
+  });
+  return index === 1;
 }
 
-function deniedForever(what: string) {
-  Alert.alert(
-    `Доступ к ${what} выключен`,
-    `Без него фото добавить нельзя, остальное работает как обычно. Включить: Настройки телефона → Приложения → «LM сервис» → Разрешения.`,
-    [
-      { text: 'Понятно', style: 'cancel' },
-      { text: 'Открыть настройки', onPress: () => Linking.openSettings().catch(() => {}) },
-    ],
+async function deniedForever(what: string) {
+  await openDialog(
+    {
+      title: `Доступ к ${what} выключен`,
+      message: `Без него фото добавить нельзя, остальное работает как обычно. Включить: Настройки телефона → Приложения → «LM сервис» → Разрешения.`,
+      buttons: [
+        { text: 'Понятно', style: 'cancel' },
+        { text: 'Открыть настройки', onPress: () => Linking.openSettings().catch(() => {}) },
+      ],
+    },
   );
 }
 
@@ -63,8 +68,11 @@ export async function pickPhoto(source: 'camera' | 'library'): Promise<DraftPhot
       if (!go) return null;
       const res = await ImagePicker.requestCameraPermissionsAsync();
       if (!res.granted) {
-        if (!res.canAskAgain) deniedForever('камере');
-        else Alert.alert('Нет доступа к камере', 'Без него снять фото нельзя. Можно выбрать готовое фото из галереи.');
+        if (!res.canAskAgain) {
+          deniedForever('камере');
+        } else {
+          await openDialog({ title: 'Нет доступа к камере', message: 'Без него снять фото нельзя. Можно выбрать готовое фото из галереи.', buttons: [{ text: 'Понятно', style: 'cancel' }] });
+        }
         return null;
       }
     }
