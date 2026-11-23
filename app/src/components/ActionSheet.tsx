@@ -11,8 +11,9 @@ export function ActionSheet({ visible, title, actions, onClose }: { visible: boo
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Закрыть" onPress={onClose} />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + space.s12 }]}>
+        {/* UX-13: фон не кнопка для TalkBack, шторка — изолированное окно, чтобы слушатель не уходил в фон. */}
+        <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Закрыть" importantForAccessibility="no-hide-descendants" onPress={onClose} />
+        <View accessibilityViewIsModal style={[styles.sheet, { paddingBottom: insets.bottom + space.s12 }]}>
           <View style={styles.handle} />
           {title ? (
             <Text style={styles.title} numberOfLines={2}>

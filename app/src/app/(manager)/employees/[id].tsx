@@ -112,7 +112,9 @@ export default function EmployeeScreen() {
               {TOOL_ICONS.map((t) => (
                 <Pressable
                   key={t.id}
+                  accessibilityRole="button"
                   accessibilityLabel={t.name}
+                  accessibilityState={{ disabled: busy !== null, selected: t.id === emp.icon }}
                   disabled={busy !== null}
                   onPress={() =>
                     t.id !== emp.icon &&

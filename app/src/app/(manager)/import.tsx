@@ -526,8 +526,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -space.s6,
     right: -space.s6,
-    width: touch.tiny - space.s8,
-    height: touch.tiny - space.s8,
+    // UX-16: сама точка 32 + hitSlop 8 — зона касания 48, раньше было 24+8=40.
+    width: touch.tiny,
+    height: touch.tiny,
     borderRadius: radius.round,
     backgroundColor: colors.black,
     alignItems: 'center',

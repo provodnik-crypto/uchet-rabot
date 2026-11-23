@@ -26,7 +26,15 @@ export default function PendingEntryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const entryId = Number(id);
   const { data, error, loading, reload } = useFocusQuery(async () => (await pendingQueue()).find((r) => r.entry_id === entryId) ?? null);
-  const { data: photos } = useFocusQuery(async () => (await fetchEntryPhotos([entryId]).catch((): Record<number, RemotePhoto[]> => ({})))[entryId] ?? []);
+  const { data: photoData } = useFocusQuery(async () => {
+    // UX-15: сбой сети не должен выглядеть как «фото не приложены» — различаем.
+    try {
+      return { photos: (await fetchEntryPhotos([entryId]))[entryId] ?? [], failed: false };
+    } catch {
+      return { photos: [] as RemotePhoto[], failed: true };
+    }
+  });
+  const photos = photoData?.photos;
 
   const [mode, setMode] = useState<Mode>('price');
   const [price, setPrice] = useState('');
@@ -124,7 +132,13 @@ export default function PendingEntryScreen() {
           Исполнители: {data.performer_names} · внёс {data.author_name}
         </Text>
         {data.note ? <Text style={styles.meta}>Примечание: {data.note}</Text> : null}
-        {photos?.length ? <PhotoStrip photos={photos} /> : <Text style={styles.meta}>Фото не приложены</Text>}
+        {photos?.length ? (
+          <PhotoStrip photos={photos} />
+        ) : photoData?.failed ? (
+          <Text style={styles.meta}>Не удалось загрузить фото — откройте карточку ещё раз.</Text>
+        ) : (
+          <Text style={styles.meta}>Фото не приложены</Text>
+        )}
       </Card>
 
       <TourTarget id="pdetail.modes">

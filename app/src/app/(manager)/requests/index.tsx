@@ -31,15 +31,21 @@ export default function RequestsScreen() {
   const limitQ = useFocusQuery(staleWorkDays, { key: 'stale-work-days' });
   const limit = limitQ.data ?? 3;
   const [limitErr, setLimitErr] = useState<string | null>(null);
+  // Пока сохраняется порог — блокируем кнопки: спам «ещё/меньше» даёт параллельные запросы (UX-14).
+  const [limitBusy, setLimitBusy] = useState(false);
   const changeLimit = async (d: number) => {
+    if (limitBusy) return;
     const next = Math.max(1, Math.min(60, limit + d));
     if (next === limit) return;
+    setLimitBusy(true);
     setLimitErr(null);
     try {
       await setStaleWorkDays(next);
       await Promise.all([limitQ.reload(), query.reload()]);
     } catch (e) {
       setLimitErr(humanError(e));
+    } finally {
+      setLimitBusy(false);
     }
   };
   const long = (days: number | null | undefined) => days != null && days > limit;
@@ -140,11 +146,11 @@ export default function RequestsScreen() {
       <Card style={styles.limit}>
         <Text style={styles.limitText}>Подсвечивать, если в работе дольше</Text>
         <View style={styles.limitRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Меньше на день" hitSlop={space.s8} style={styles.limitBtn} onPress={() => changeLimit(-1)}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Меньше на день" accessibilityState={{ disabled: limitBusy }} disabled={limitBusy} hitSlop={space.s8} style={styles.limitBtn} onPress={() => changeLimit(-1)}>
             <Text style={styles.limitBtnText}>−</Text>
           </Pressable>
           <Text style={styles.limitValue}>{limit} раб. дн.</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Больше на день" hitSlop={space.s8} style={styles.limitBtn} onPress={() => changeLimit(1)}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Больше на день" accessibilityState={{ disabled: limitBusy }} disabled={limitBusy} hitSlop={space.s8} style={styles.limitBtn} onPress={() => changeLimit(1)}>
             <Text style={styles.limitBtnText}>+</Text>
           </Pressable>
         </View>

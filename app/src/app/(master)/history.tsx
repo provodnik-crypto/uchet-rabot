@@ -23,8 +23,13 @@ export default function HistoryScreen() {
   const query = useFocusQuery(
     async () => {
       const rows = await myEntries(60);
-      const photos = await fetchEntryPhotos(rows.map((r) => r.entry_id)).catch((): Record<number, RemotePhoto[]> => ({}));
-      return { rows, photos };
+      // UX-18: сбой загрузки фото не должен выглядеть как «фото нет» — отмечаем отдельным флагом.
+      let photosFailed = false;
+      const photos = await fetchEntryPhotos(rows.map((r) => r.entry_id)).catch(() => {
+        photosFailed = true;
+        return {} as Record<number, RemotePhoto[]>;
+      });
+      return { rows, photos, photosFailed };
     },
     { key: 'history', persist: false },
   );
@@ -45,6 +50,7 @@ export default function HistoryScreen() {
     <Screen status={query} tabs footer={<BottomTabs />} header={<AppHeader title="История" large />}>
       {!data ? <StateView loading={loading} error={error} onRetry={reload} /> : null}
       {data && !data.rows.length ? <Text style={styles.empty}>За последние 60 дней работ нет.</Text> : null}
+      {data && data.photosFailed && data.rows.length ? <Text style={styles.note}>Значки «есть фото» не загрузились — откройте «Историю» ещё раз.</Text> : null}
       {shifts.map((s) => (
         <View key={s.id} style={styles.shift}>
           <Text style={styles.date}>{formatDate(s.rows[0].work_date)}</Text>

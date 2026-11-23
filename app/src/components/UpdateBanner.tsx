@@ -2,6 +2,7 @@ import { Linking, Pressable, StyleSheet } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApkRelease } from '../lib/appUpdate';
+import { confirm } from '../lib/confirm';
 import { colors, font, radius, space } from '../theme';
 
 /**
@@ -13,7 +14,16 @@ export function UpdateBanner() {
   const insets = useSafeAreaInsets();
   if (apkUrl) {
     return (
-      <Pressable onPress={() => Linking.openURL(apkUrl)} style={[styles.bar, { paddingTop: insets.top + 8 }]} accessibilityRole="link">
+      <Pressable
+        onPress={async () => {
+          // UX-19: случайный тап не должен сразу открывать браузер — сначала вопрос.
+          if (await confirm('Скачать новую сборку?', 'Откроется браузер, установка поверх старой — данные сохранятся.', 'Скачать')) {
+            void Linking.openURL(apkUrl);
+          }
+        }}
+        style={[styles.bar, { paddingTop: insets.top + 8 }]}
+        accessibilityRole="link"
+      >
         <Text style={styles.text}>Вышла новая сборка приложения. Установите её поверх старой — данные сохранятся</Text>
         <Text style={styles.btn}>Скачать</Text>
       </Pressable>
