@@ -292,7 +292,9 @@ function RequestDetail({ r }: { r: RequestRow }) {
           <BigButton title="Сохранить" loading={busy === 'save'} disabled={!!busy} onPress={save} />
         </>
       ) : null}
-      {message && failedKey !== 'priority' && failedKey !== 'resp' ? <Text style={styles.err}>{message}</Text> : null}
+      {message && failedKey !== 'priority' && failedKey !== 'resp' && !(closing && failedKey === 'open') ? (
+        <Text style={styles.err}>{message}</Text>
+      ) : null}
 
       <TourTarget id="rdetail.state">
       <Card style={styles.card}>
@@ -420,6 +422,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
             maxLength={300}
             placeholder="Например: товар убрали из магазина, заявка не нужна"
           />
+          {message && failedKey === 'open' ? <Text style={styles.err}>{message}</Text> : null}
           <BigButton
             title="Закрыть заявку"
             variant="danger"
@@ -439,13 +442,17 @@ function RequestDetail({ r }: { r: RequestRow }) {
         </Card>
       ) : null}
 
-      <BigButton
-        title={isOpen ? (itsm ? 'Закрыть заявку (как в ITSM)' : 'Закрыть заявку') : 'Открыть снова'}
-        variant={isOpen ? 'danger' : 'secondary'}
-        loading={busy === 'open'}
-        disabled={!!busy}
-        onPress={toggleOpen}
-      />
+      {/* Нижняя кнопка спрятана, пока открыто окно причины: две одинаковые «Закрыть заявку» сбивают —
+          нижняя выглядит рабочей, но только открывает окно (жалоба МВСО 23.11, заявка № 114). */}
+      {!closing ? (
+        <BigButton
+          title={isOpen ? (itsm ? 'Закрыть заявку (как в ITSM)' : 'Закрыть заявку') : 'Открыть снова'}
+          variant={isOpen ? 'danger' : 'secondary'}
+          loading={busy === 'open'}
+          disabled={!!busy}
+          onPress={toggleOpen}
+        />
+      ) : null}
     </Screen>
   );
 }
