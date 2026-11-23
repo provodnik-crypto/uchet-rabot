@@ -1,6 +1,7 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Text } from '../../../components/Text';
 import { Avatar } from '../../../components/Avatar';
 import { BigButton } from '../../../components/BigButton';
@@ -47,6 +48,29 @@ type Params = {
 };
 
 type PriceChoice = { id: number; name: string; category: string; unitId: number; unitCode: string; integerOnly: boolean };
+
+/**
+ * Черновик формы работы: каждое изменение сразу пишется на телефон, чтобы введённое
+ * не пропало, если ОС закроет приложение (UX-01 из аудита 22.11.2026). Как в lib/draft.tsx.
+ * Только для новых работ: у исправления данные берутся из карточки на сервере.
+ */
+type EntryDraft = {
+  priceChoice: PriceChoice | null;
+  customName: string;
+  unitId: number | null;
+  quantity: string;
+  departmentId: number | null;
+  helperIds: number[];
+  note: string;
+  workPhotos: DraftPhoto[];
+  /** Ключ от «Добавить работу» — восстанавливается тоже: повтор после обрыва не создаёт дубль. */
+  clientKey: string;
+  savedAt: number;
+};
+
+/** Сколько дней хранить черновик: он нужен, чтобы пережить закрытие приложения, а не навсегда. */
+const DRAFT_TTL = 3 * 24 * 60 * 60 * 1000;
+const draftKey = (requestId: number) => `entry-draft:${requestId}`;
 
 /**
  * Отдел последней работы — подставляется в следующую (пока приложение открыто), свой у каждого мастера.
@@ -117,6 +141,62 @@ export default function EntryScreen() {
   }, [editId]);
   const [errors, setErrors] = useState<Record<string, string | null>>({});
 
+  // Черновик формы: восстановление после закрытия приложения. Ждём чтения, прежде чем показать форму,
+  // иначе восстановление затёрло бы то, что мастер успел ввести.
+  const storageKey = editId || !requestId ? null : draftKey(requestId);
+  const [draftReady, setDraftReady] = useState(!storageKey);
+  const [draftRestored, setDraftRestored] = useState(false);
+  // Работа, выбранная при открытии экрана (из параметров): черновик восстанавливаем только к ней же.
+  const paramPriceId = params.itemId ? Number(params.itemId) : null;
+  const paramCustomName = params.custom ? (params.name ?? '') : '';
+  useEffect(() => {
+    if (!storageKey) return;
+    let cancelled = false;
+    AsyncStorage.getItem(storageKey)
+      .then((raw) => {
+        if (cancelled || !raw) return;
+        const d = JSON.parse(raw) as EntryDraft;
+        if (!d || typeof d.savedAt !== 'number' || Date.now() - d.savedAt > DRAFT_TTL) return;
+        const sameWork = paramPriceId != null ? d.priceChoice?.id === paramPriceId : d.priceChoice == null && (d.customName ?? '') === paramCustomName;
+        if (!sameWork) return; // мастер выбрал другую работу — начинаем с чистой формы
+        clientKey.current = d.clientKey || clientKey.current;
+        setPriceChoice(d.priceChoice);
+        setCustomName(d.customName ?? '');
+        setUnitId(d.unitId ?? null);
+        setQuantity(d.quantity ?? '');
+        setDepartmentId(d.departmentId ?? null);
+        setHelperIds(Array.isArray(d.helperIds) ? d.helperIds : []);
+        setNote(d.note ?? '');
+        setWorkPhotos(Array.isArray(d.workPhotos) ? d.workPhotos : []);
+        setDraftRestored(true);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setDraftReady(true);
+      });
+    // priceChoice/customName здесь — только начальные значения из параметров маршрута; они не меняются,
+    // пока черновик читается (форма ещё не показана).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey]);
+
+  // Каждое изменение формы сразу сохраняется на телефон: обрыв связи или закрытие приложения ввод не теряют.
+  useEffect(() => {
+    if (!storageKey || !draftReady) return;
+    const draft: EntryDraft = {
+      priceChoice,
+      customName,
+      unitId,
+      quantity,
+      departmentId,
+      helperIds,
+      note,
+      workPhotos,
+      clientKey: clientKey.current,
+      savedAt: Date.now(),
+    };
+    AsyncStorage.setItem(storageKey, JSON.stringify(draft)).catch(() => {});
+  }, [storageKey, draftReady, priceChoice, customName, unitId, quantity, departmentId, helperIds, note, workPhotos]);
+
   const isCustom = !priceChoice;
   const units = refs?.units ?? [];
   const unit = isCustom ? units.find((u) => u.id === unitId) : undefined;
@@ -163,7 +243,7 @@ export default function EntryScreen() {
       </Screen>
     );
   }
-  if (!refs) {
+  if (!refs || !draftReady) {
     return (
       <Screen>
         <StateView loading={!refsError} error={refsError} onRetry={loadRefs} />
@@ -202,13 +282,16 @@ export default function EntryScreen() {
           ...(priceChoice ? { price_item_id: priceChoice.id } : { custom_name: customName.trim().replace(/\s+/g, ' '), unit_id: unit!.id }),
           quantity: qty.value ?? Number(quantity.replace(',', '.')),
           note: note.trim() || null,
-          performer_ids: [mainId!, ...helperIds.filter((id) => id !== mainId)],
+          // помощники — только те, кто ещё есть в списке: черновик мог пережить изменение смены
+          performer_ids: [mainId!, ...helperIds.filter((id) => id !== mainId && masters.some((m) => m.id === id))],
           photos: toPayload(photos),
           client_key: clientKey.current,
         },
         editId,
       );
       if (me) lastDepartment[me.id] = departmentId!;
+      // работа сохранена — черновик больше не нужен
+      if (storageKey) AsyncStorage.removeItem(storageKey).catch(() => {});
       // назад в карточку заявки (из выбора работы — через два экрана)
       if (editId) router.back();
       else router.dismissTo({ pathname: '/req/[id]', params: { id: String(requestId) } });
@@ -225,6 +308,8 @@ export default function EntryScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: isCustom ? 'Работа вне прайса' : 'Работа' }} />
+
+      {draftRestored ? <Text style={styles.meta}>Черновик восстановлен — проверьте и дополните.</Text> : null}
 
       {isCustom ? (
         <Card style={styles.card}>
