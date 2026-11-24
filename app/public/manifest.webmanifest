@@ -1,0 +1,13 @@
+{
+  "name": "Учёт работ",
+  "short_name": "Учёт работ",
+  "description": "Заявки, работы и смены магазина",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F2F2F2",
+  "theme_color": "#FDC300",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
