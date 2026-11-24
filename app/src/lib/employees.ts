@@ -108,6 +108,15 @@ export async function getEmployeeInfo(id: number): Promise<EmployeeInfo> {
   return data as EmployeeInfo;
 }
 
+/** Счётчик сотрудников по отделам для первого уровня экрана «Сотрудники» (жалоба 24.11: большого списка быть не должно). */
+export type DepartmentCount = { department_id: number; total: number; no_account: number };
+
+export async function listDepartmentCounts(): Promise<DepartmentCount[]> {
+  const { data, error } = await supabase.rpc('list_department_counts');
+  if (error) throw error;
+  return (data ?? []) as DepartmentCount[];
+}
+
 /** Операции с учётными записями идут через серверную функцию: им нужен сервисный ключ. */type AdminAction =
   | { action: 'create'; employee_id?: number; first_name?: string; last_initial?: string | null; role?: 'master' | 'manager'; login: string; password: string }
   | { action: 'set_password'; employee_id: number; password: string }
