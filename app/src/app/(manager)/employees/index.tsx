@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SectionList, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Text';
 import { BigButton } from '../../../components/BigButton';
 import { Card } from '../../../components/Card';
@@ -11,6 +11,7 @@ import { Screen } from '../../../components/Screen';
 import { StateView } from '../../../components/StateView';
 import { Avatar } from '../../../components/Avatar';
 import { listEmployeesPage, PAGE_SIZE, type EmployeeRow } from '../../../lib/employees';
+import { listActiveDepartments } from '../../../lib/shift';
 import { useEmployeeIcons } from '../../../lib/employeeIcons';
 import { useFocusQuery } from '../../../lib/useQuery';
 import { colors, font, space, touch } from '../../../theme';
@@ -24,6 +25,7 @@ const ROLE_CHIPS: { value: RoleFilter; label: string }[] = [
 ];
 
 type Dept = { id: number; name: string };
+type Section = { title: string; data: EmployeeRow[] };
 
 export default function EmployeesScreen() {
   const icons = useEmployeeIcons();
@@ -45,13 +47,18 @@ export default function EmployeesScreen() {
   const rows = data ?? [];
   useEffect(() => setExtra([]), [key]);
 
-  // отделы для дропдауна: со списка сотрудников берём уникальные (уже отфильтрованы RLS)
+  // Полный список отделов — для дропдауна (368 человек / 38 отделов, ориентироваться нужно сразу).
   useEffect(() => {
-    if (deptList.length || !rows.length) return;
-    const map = new Map<number, Dept>();
-    for (const r of rows) if (r.department_id != null && r.department) map.set(r.department_id, { id: r.department_id, name: r.department });
-    if (map.size) setDeptList([...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'ru')));
-  }, [rows, deptList.length]);
+    let alive = true;
+    listActiveDepartments()
+      .then((list) => {
+        if (alive) setDeptList(list.map((d) => ({ id: d.id, name: d.name })));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const hasMore = rows.length + extra.length >= PAGE_SIZE;
   const loadMore = useCallback(async () => {
@@ -74,6 +81,21 @@ export default function EmployeesScreen() {
   }, [loadingMore, hasMore, error, search, dept, role, noAcc, rows.length, extra.length]);
 
   const all = [...rows, ...extra];
+
+  // Разбивка на секции по отделам (жалоба 24.11: «огромный список, ориентироваться невозможно»).
+  const sections = useMemo<Section[]>(() => {
+    const map = new Map<string, EmployeeRow[]>();
+    for (const e of all) {
+      const name = e.department ?? 'Без отдела';
+      const list = map.get(name);
+      if (list) list.push(e);
+      else map.set(name, [e]);
+    }
+    return [...map.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], 'ru'))
+      .map(([title, list]) => ({ title: `${title} · ${list.length}`, data: list }));
+  }, [all]);
+
   const deptOptions: PickerOption<number | null>[] = [
     { value: null, label: 'Все отделы' },
     ...deptList.map((d) => ({ value: d.id as number | null, label: d.name })),
@@ -81,8 +103,8 @@ export default function EmployeesScreen() {
 
   return (
     <Screen scroll={false} status={query} frame>
-      <FlatList
-        data={all}
+      <SectionList
+        sections={sections}
         keyExtractor={(e) => String(e.id)}
         onEndReached={loadMore}
         onEndReachedThreshold={0.3}
@@ -103,6 +125,9 @@ export default function EmployeesScreen() {
             <BigButton title="+ Добавить сотрудника" onPress={() => router.push('/employees/new')} />
           </View>
         }
+        renderSectionHeader={({ section }) => (
+          <Text style={styles.section}>{section.title}</Text>
+        )}
         renderItem={({ item: e }) => (
           <Card onPress={() => router.push({ pathname: '/employees/[id]', params: { id: String(e.id) } })}>
             <View style={styles.person}>
@@ -112,7 +137,7 @@ export default function EmployeesScreen() {
                   {e.display_name}
                 </Text>
                 <Text style={styles.sub} numberOfLines={1}>
-                  {[e.department ?? 'Без отдела', e.ldap_code ? `LDAP ${e.ldap_code}` : null].filter(Boolean).join(' · ')}
+                  {e.ldap_code ? `LDAP ${e.ldap_code}` : 'без LDAP'}
                 </Text>
                 <Text style={styles.role} numberOfLines={1}>
                   {[roleLabelOf(e), e.is_active ? (e.has_account ? 'есть учётка' : 'нет учётки') : 'Отключён'].filter(Boolean).join(' · ')}
@@ -152,6 +177,7 @@ const styles = StyleSheet.create({
   header: { gap: space.s8 },
   deptCard: { padding: space.s12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s6 },
+  section: { fontSize: font.small, fontWeight: '700', color: colors.secondary, marginTop: space.s8 },
   person: { flexDirection: 'row', alignItems: 'center', gap: space.s12 },
   flex: { flex: 1 },
   name: { fontSize: font.body, fontWeight: '700' },

@@ -243,6 +243,13 @@ export type WhatsNew = {
 
 export const WHATS_NEW: WhatsNew[] = [
   {
+    id: '2026-11-24l',
+    date: '24.11.2026',
+    master: [],
+    manager: ['Список сотрудников разбит по отделам: у каждой группы — заголовок с числом людей, сверху поиск и фильтры.'],
+    initiator: [],
+  },
+  {
     id: '2026-11-24k',
     date: '24.11.2026',
     master: [],
