@@ -10,7 +10,7 @@ import { Field } from '../../../components/Field';
 import { Screen } from '../../../components/Screen';
 import { StateView } from '../../../components/StateView';
 import { useAuth } from '../../../lib/auth';
-import { adminUsers, getEmployee, initialError, nameError, roleLabel, updateEmployee } from '../../../lib/employees';
+import { adminUsers, getEmployeeInfo, initialError, nameError, roleLabel, updateEmployee } from '../../../lib/employees';
 import { humanError } from '../../../lib/errors';
 import { loginError, normalizeLogin } from '../../../lib/login';
 import { passwordError } from '../../../lib/password';
@@ -25,7 +25,7 @@ export default function EmployeeScreen() {
   const employeeId = Number(id);
   const { me } = useAuth();
   const icons = useEmployeeIcons();
-  const { data: emp, error, loading, reload } = useFocusQuery(() => getEmployee(employeeId));
+  const { data: emp, error, loading, reload } = useFocusQuery(() => getEmployeeInfo(employeeId));
 
   const [name, setName] = useState('');
   const [initial, setInitial] = useState('');
@@ -80,8 +80,17 @@ export default function EmployeeScreen() {
         {emp.role === 'initiator' ? (
           <Text style={styles.meta}>
             {gradeLabel}
-            {emp.work_phone ? ` · тел. ${emp.work_phone}` : ''}
-            {emp.ldap_code ? ` · LDAP ${emp.ldap_code}` : ''}
+            {emp.department_name ? ` · ${emp.department_name}` : ''}
+            {emp.position_name ? ` · ${emp.position_name}` : ''}
+          </Text>
+        ) : null}
+        {emp.role === 'initiator' ? (
+          <Text style={styles.meta}>
+            {emp.work_phone ? `Рабочий тел. ${emp.work_phone}` : ''}
+            {emp.work_phone && emp.mobile ? ' · ' : ''}
+            {emp.mobile ? `Мобильный ${emp.mobile}` : ''}
+            {!emp.work_phone && !emp.mobile && emp.ldap_code ? `LDAP ${emp.ldap_code}` : ''}
+            {emp.work_phone || emp.mobile ? (emp.ldap_code ? ` · LDAP ${emp.ldap_code}` : '') : ''}
           </Text>
         ) : null}
         {emp.role === 'service' ? null : (

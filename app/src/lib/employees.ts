@@ -2,6 +2,30 @@ import { supabase } from './supabase';
 
 export type EmployeeRole = 'master' | 'manager' | 'service' | 'initiator';
 
+/** Строка списка «Сотрудники» (RPC list_employees, порции по 50). */
+export type EmployeeRow = {
+  id: number;
+  display_name: string;
+  icon: number | null;
+  role: EmployeeRole;
+  has_account: boolean;
+  is_active: boolean;
+  login: string | null;
+  ldap_code: string | null;
+  department_id: number | null;
+  department: string | null;
+  position_name: string | null;
+  ldap_exact: boolean;
+};
+
+/** Карточка сотрудника (RPC get_employee_info): отдел, должность и мобильный в одном ответе. */
+export type EmployeeInfo = Employee & {
+  department_id: number | null;
+  department_name: string | null;
+  position_name: string | null;
+  mobile: string | null;
+};
+
 export type Employee = {
   id: number;
   display_name: string;
@@ -56,8 +80,35 @@ export async function updateEmployee(id: number, patch: { first_name?: string; l
   if (error) throw error;
 }
 
-/** Операции с учётными записями идут через серверную функцию: им нужен сервисный ключ. */
-type AdminAction =
+export const PAGE_SIZE = 50;
+
+/** Порция списка «Сотрудники»: поиск по имени/LDAP, фильтры отдела, роли и «не вошли». */
+export async function listEmployeesPage(params: {
+  search?: string;
+  department?: number | null;
+  role?: string | null;
+  noAccount?: boolean | null;
+  offset?: number;
+}): Promise<EmployeeRow[]> {
+  const { data, error } = await supabase.rpc('list_employees', {
+    p_search: params.search?.trim() || null,
+    p_department: params.department ?? null,
+    p_role: params.role ?? null,
+    p_no_account: params.noAccount ?? null,
+    p_offset: params.offset ?? 0,
+  });
+  if (error) throw error;
+  return (data ?? []) as EmployeeRow[];
+}
+
+/** Карточка сотрудника: отдел, должность и мобильный телефон одним RPC. */
+export async function getEmployeeInfo(id: number): Promise<EmployeeInfo> {
+  const { data, error } = await supabase.rpc('get_employee_info', { p_id: id });
+  if (error) throw error;
+  return data as EmployeeInfo;
+}
+
+/** Операции с учётными записями идут через серверную функцию: им нужен сервисный ключ. */type AdminAction =
   | { action: 'create'; employee_id?: number; first_name?: string; last_initial?: string | null; role?: 'master' | 'manager'; login: string; password: string }
   | { action: 'set_password'; employee_id: number; password: string }
   | { action: 'set_active'; employee_id: number; active: boolean }
