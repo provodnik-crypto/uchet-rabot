@@ -1,0 +1,9 @@
+[
+ {
+  "id": 1,
+  "code": "031",
+  "name": "Тюмень 1",
+  "is_active": true,
+  "stale_work_days": 3
+ }
+]
