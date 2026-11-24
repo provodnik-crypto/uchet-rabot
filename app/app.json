@@ -26,6 +26,9 @@
       "favicon": "./assets/favicon.png",
       "output": "single"
     },
+    "experiments": {
+      "baseUrl": "/app"
+    },
     "plugins": [
       "expo-router",
       "expo-sharing",

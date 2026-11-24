@@ -18,8 +18,8 @@ if (html.includes('manifest.webmanifest')) {
     '<meta name="apple-mobile-web-app-capable" content="yes" />',
     '<meta name="apple-mobile-web-app-status-bar-style" content="default" />',
     '<meta name="apple-mobile-web-app-title" content="Учёт работ" />',
-    '<link rel="manifest" href="/manifest.webmanifest" />',
-    '<link rel="apple-touch-icon" href="/apple-touch-icon.png" />',
+    '<link rel="manifest" href="/app/manifest.webmanifest" />',
+    '<link rel="apple-touch-icon" href="/app/apple-touch-icon.png" />',
   ].join('\n    ');
   html = html.replace('</head>', `    ${tags}\n  </head>`);
   html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>Учёт работ</title>');

@@ -23,7 +23,8 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     let path = decodeURIComponent(url.pathname);
-    let file = join(root, path);
+    if (path === '/app' || path.startsWith('/app/')) path = path.slice(4) || '/'; // baseUrl /app
+    let file = join(root, path === '/' ? 'index.html' : path);
     try {
       const s = await stat(file);
       if (s.isDirectory()) file = join(file, 'index.html');
@@ -31,7 +32,13 @@ const server = createServer(async (req, res) => {
       file = join(root, 'index.html'); // SPA-редирект
     }
     const body = await readFile(file);
-    res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream' });
+    const headers = { 'Content-Type': mime[extname(file)] || 'application/octet-stream' };
+    if (path === '/index.html' || path === '/manifest.webmanifest') {
+      headers['Cache-Control'] = 'no-cache, must-revalidate';
+    } else if (path.startsWith('/assets/') || path.startsWith('/_expo/')) {
+      headers['Cache-Control'] = 'public, max-age=2592000, immutable';
+    }
+    res.writeHead(200, headers);
     res.end(body);
   } catch {
     res.writeHead(500);
