@@ -16,6 +16,7 @@ import {
   submitInitiatorRating,
 } from '../../../lib/initiators';
 import { humanError } from '../../../lib/errors';
+import { holdText } from '../../../lib/requests';
 import { confirm } from '../../../lib/confirm';
 import { formatDate } from '../../../lib/dates';
 import { useFocusQuery } from '../../../lib/useQuery';
@@ -106,6 +107,11 @@ export default function InitiatorRequestScreen() {
           ) : null}
           {!r.can_cancel && r.status === 'waiting' && r.is_mine !== false ? (
             <Text style={styles.note}>Отменить можно только через МВСО — заявку уже передали мастеру.</Text>
+          ) : null}
+          {r.status === 'paused' ? (
+            <Text style={styles.note}>
+              Заявка приостановлена мастером{r.hold_reason ? `. Причина: ${holdText(r.hold_reason)}` : null}
+            </Text>
           ) : null}
           {r.status === 'closed' ? (
             <Text style={styles.note}>

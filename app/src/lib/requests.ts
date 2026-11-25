@@ -204,7 +204,7 @@ export const importApply = (p: ImportPayload) =>
   rpc<{ import_id: number; inserted: number; skipped: number; closed: number }>('request_import_apply', { p });
 
 // ---------- Список открытых заявок ----------
-export type RequestFilter = 'all' | 'mine' | 'contractor';
+export type RequestFilter = 'all' | 'mine' | 'contractor' | 'paused';
 // ---------- Статусы и приоритет ----------
 export type LifecycleStatus = 'waiting' | 'in_work' | 'review' | 'accepted' | 'contractor' | 'paused' | 'cancelled';
 export const lifecycleLabel: Record<LifecycleStatus, string> = {
@@ -246,6 +246,8 @@ export type OpenRequest = {
   unread: number;
   /** Срок ITSM, местное время. */
   due_at: string | null;
+  /** Почему стоит на паузе (только у paused-заявок). */
+  hold_reason: HoldReason | null;
 };
 export const openRequests = (q: string, filter: RequestFilter) =>
   rpc<OpenRequest[]>('open_requests', { q, p_filter: filter, p_limit: 300 });

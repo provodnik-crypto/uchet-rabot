@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { formatRegistered, myRequests, openRequests, previewText, requestLabel, requestPhotoIds, type OpenRequest } from '../lib/requests';
+import { formatRegistered, holdText, myRequests, openRequests, previewText, requestLabel, requestPhotoIds, type OpenRequest } from '../lib/requests';
 import { TourTarget } from '../lib/tour';
 import { useFocusQuery } from '../lib/useQuery';
 import { colors, font, lineHeight, opacity, radius, space, stroke } from '../theme';
@@ -12,10 +12,11 @@ import { useScreenRefresh } from './Screen';
 import { StateView } from './StateView';
 import { Text } from './Text';
 
-export type ListFilter = 'free' | 'mine' | 'all';
+export type ListFilter = 'free' | 'mine' | 'all' | 'paused';
 
 const isFree = (r: OpenRequest) => r.status === 'waiting' && !r.to_contractor && (!r.assignee_id || r.mine);
 const isMine = (r: OpenRequest) => r.mine || r.member;
+const isPaused = (r: OpenRequest) => r.status === 'paused';
 
 type Props = {
   q: string;
@@ -45,7 +46,8 @@ export function RequestList({ q, filter, onFilter, tourId }: Props) {
   const active = mineQ.data?.find((m) => m.status === 'in_work' && m.responsible) ?? null;
 
   const all = rows ? [...rows].sort((a, b) => Number(isMine(b)) - Number(isMine(a))) : null;
-  const shown = all?.filter((r) => (filter === 'free' ? isFree(r) : filter === 'mine' ? isMine(r) : true)) ?? null;
+  const shown =
+  all?.filter((r) => (filter === 'free' ? isFree(r) : filter === 'mine' ? isMine(r) : filter === 'paused' ? isPaused(r) : true)) ?? null;
   const open = (id: number) => router.push({ pathname: '/req/[id]', params: { id: String(id) } });
 
   return (
@@ -54,6 +56,7 @@ export function RequestList({ q, filter, onFilter, tourId }: Props) {
         options={[
           { value: 'free', label: `Свободные · ${all ? all.filter(isFree).length : '…'}` },
           { value: 'mine', label: `Мне · ${all ? all.filter(isMine).length : '…'}` },
+          { value: 'paused', label: `На паузе · ${all ? all.filter(isPaused).length : '…'}` },
           { value: 'all', label: 'Все' },
         ]}
         value={filter}
@@ -99,6 +102,7 @@ export function RequestList({ q, filter, onFilter, tourId }: Props) {
                 </Text>
               ) : null}
               <DueLine dueAt={r.due_at} status={r.status} />
+              {r.status === 'paused' ? <Text style={styles.holdText}>{holdText(r.hold_reason)}</Text> : null}
               <Text style={styles.meta}>
                 {[
                   photoIds.has(r.id) ? '📷 фото' : null,
@@ -129,4 +133,5 @@ const styles = StyleSheet.create({
   number: { fontSize: font.lead, fontWeight: '700', marginTop: space.s2 },
   text: { fontSize: font.list, lineHeight: lineHeight.list },
   meta: { fontSize: font.caption, color: colors.secondary },
+  holdText: { fontSize: font.caption, color: colors.danger },
 });

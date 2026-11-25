@@ -25,6 +25,8 @@ export type InitiatorRequest = {
   master_name: string | null;
   department_name: string | null;
   can_cancel: boolean;
+  /** Почему заявка «Приостановлена» (виден только у paused-заявок). */
+  hold_reason: import('./requests').HoldReason | null;
 };
 
 export type InitiatorCard = Omit<InitiatorRequest, 'created_at' | 'due_date'> & {
