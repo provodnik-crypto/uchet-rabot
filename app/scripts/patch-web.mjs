@@ -22,7 +22,7 @@ if (html.includes('og:title') && html.includes('manifest.webmanifest')) {
     '<link rel="apple-touch-icon" href="/app/apple-touch-icon.png" />',
     // превью ссылки в мессенджерах (Telegram/WhatsApp): имя, картинка-логотип, описание
     '<meta property="og:title" content="LM сервис" />',
-    '<meta property="og:description" content="Учёт работ — заявки, смены и суммы мастеров" />',
+    '<meta property="og:description" content="Создание заявок быстро и удобно через мобильное приложение" />',
     '<meta property="og:image" content="https://lmserv.ru/app/icons/icon-512.png" />',
     '<meta property="og:url" content="https://lmserv.ru/app/" />',
     '<meta property="og:type" content="website" />',
