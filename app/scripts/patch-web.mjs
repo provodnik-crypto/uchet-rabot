@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const file = fileURLToPath(new URL('../dist/index.html', import.meta.url));
 let html = readFileSync(file, 'utf8');
-if (html.includes('manifest.webmanifest')) {
+if (html.includes('og:title') && html.includes('manifest.webmanifest')) {
   console.log('PWA tags already present in dist/index.html');
 } else {
   html = html.replace('<html lang="en">', '<html lang="ru">');
@@ -17,12 +17,18 @@ if (html.includes('manifest.webmanifest')) {
     '<meta name="theme-color" content="#FDC300" />',
     '<meta name="apple-mobile-web-app-capable" content="yes" />',
     '<meta name="apple-mobile-web-app-status-bar-style" content="default" />',
-    '<meta name="apple-mobile-web-app-title" content="Учёт работ" />',
+    '<meta name="apple-mobile-web-app-title" content="LM сервис" />',
     '<link rel="manifest" href="/app/manifest.webmanifest" />',
     '<link rel="apple-touch-icon" href="/app/apple-touch-icon.png" />',
+    // превью ссылки в мессенджерах (Telegram/WhatsApp): имя, картинка-логотип, описание
+    '<meta property="og:title" content="LM сервис" />',
+    '<meta property="og:description" content="Учёт работ — заявки, смены и суммы мастеров" />',
+    '<meta property="og:image" content="https://lmserv.ru/app/icons/icon-512.png" />',
+    '<meta property="og:url" content="https://lmserv.ru/app/" />',
+    '<meta property="og:type" content="website" />',
   ].join('\n    ');
   html = html.replace('</head>', `    ${tags}\n  </head>`);
-  html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>Учёт работ</title>');
+  html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>LM сервис</title>');
   writeFileSync(file, html);
   console.log('PWA tags patched into dist/index.html');
 }

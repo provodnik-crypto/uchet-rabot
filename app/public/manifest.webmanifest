@@ -1,6 +1,6 @@
 {
-  "name": "Учёт работ",
-  "short_name": "Учёт работ",
+  "name": "LM сервис",
+  "short_name": "LM сервис",
   "description": "Заявки, работы и смены магазина",
   "start_url": "/app/",
   "scope": "/app/",
