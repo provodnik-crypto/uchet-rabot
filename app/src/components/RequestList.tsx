@@ -16,7 +16,6 @@ export type ListFilter = 'free' | 'mine' | 'all' | 'paused';
 
 const isFree = (r: OpenRequest) => r.status === 'waiting' && !r.to_contractor && (!r.assignee_id || r.mine);
 const isMine = (r: OpenRequest) => r.mine || r.member;
-const isPaused = (r: OpenRequest) => r.status === 'paused';
 
 type Props = {
   q: string;
@@ -38,6 +37,13 @@ export function RequestList({ q, filter, onFilter, tourId }: Props) {
   });
   const { data: rows, error, loading, reload } = query;
   useScreenRefresh(reload);
+  // паузные сервер в «Все» больше не отдаёт — грузим их отдельным запросом
+  const pausedQ = useFocusQuery(() => openRequests(q, 'paused'), {
+    key: `open:paused:${q}`,
+    persist: !q,
+    debounceMs: q ? 300 : 0,
+  });
+  useScreenRefresh(pausedQ.reload);
   // моя заявка «В работе»: пока она есть, другие не взять
   const mineQ = useFocusQuery(myRequests, { key: 'home:mine' });
   // значок 📷 — у заявок с фото от инициатора
@@ -46,8 +52,12 @@ export function RequestList({ q, filter, onFilter, tourId }: Props) {
   const active = mineQ.data?.find((m) => m.status === 'in_work' && m.responsible) ?? null;
 
   const all = rows ? [...rows].sort((a, b) => Number(isMine(b)) - Number(isMine(a))) : null;
+  const pausedRows = pausedQ.data ? [...pausedQ.data].sort((a, b) => Number(isMine(b)) - Number(isMine(a))) : null;
   const shown =
-  all?.filter((r) => (filter === 'free' ? isFree(r) : filter === 'mine' ? isMine(r) : filter === 'paused' ? isPaused(r) : true)) ?? null;
+    filter === 'paused'
+      ? pausedRows
+      : (all?.filter((r) => (filter === 'free' ? isFree(r) : filter === 'mine' ? isMine(r) : true)) ?? null);
+  const view = filter === 'paused' ? pausedQ : query;
   const open = (id: number) => router.push({ pathname: '/req/[id]', params: { id: String(id) } });
 
   return (
@@ -56,7 +66,7 @@ export function RequestList({ q, filter, onFilter, tourId }: Props) {
         options={[
           { value: 'free', label: `Свободные · ${all ? all.filter(isFree).length : '…'}` },
           { value: 'mine', label: `Мне · ${all ? all.filter(isMine).length : '…'}` },
-          { value: 'paused', label: `На паузе · ${all ? all.filter(isPaused).length : '…'}` },
+          { value: 'paused', label: `На паузе · ${pausedQ.data ? pausedQ.data.length : '…'}` },
           { value: 'all', label: 'Все' },
         ]}
         value={filter}
@@ -70,10 +80,12 @@ export function RequestList({ q, filter, onFilter, tourId }: Props) {
           </Text>
         </Pressable>
       ) : null}
-      <LoadStatus status={query} />
-      {!shown ? <StateView loading={loading} error={error} onRetry={reload} /> : null}
+      <LoadStatus status={view} />
+      {!shown ? <StateView loading={view.loading} error={view.error} onRetry={view.reload} /> : null}
       {shown && !shown.length ? (
-        <Text style={styles.meta}>{q ? 'Ничего не найдено' : filter === 'free' ? 'Свободных заявок нет' : filter === 'mine' ? 'Назначенных вам заявок нет' : 'Открытых заявок нет'}</Text>
+        <Text style={styles.meta}>
+          {q ? 'Ничего не найдено' : filter === 'free' ? 'Свободных заявок нет' : filter === 'mine' ? 'Назначенных вам заявок нет' : filter === 'paused' ? 'Приостановленных заявок нет' : 'Открытых заявок нет'}
+        </Text>
       ) : null}
       {shown?.map((r, i) => {
         const busy = r.status === 'in_work' && !r.mine && !r.member;
