@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
 import { Text, TextInput } from '../components/Text';
 import { BigButton } from '../components/BigButton';
 import { Card } from '../components/Card';
@@ -9,7 +11,15 @@ import { Screen } from '../components/Screen';
 import { useAuth } from '../lib/auth';
 import { humanError } from '../lib/errors';
 import { loginError } from '../lib/login';
+import { formatDate } from '../lib/dates';
 import { colors, font, radius, size, space, stroke, touch } from '../theme';
+
+/** Строка внизу формы: версия сборки и дата последнего обновления (OTA, из манифеста). */
+const buildLine = (): string => {
+  const version = Constants.expoConfig?.version ?? '1.0';
+  const createdAt = (Updates.manifest as { createdAt?: string } | null)?.createdAt;
+  return createdAt ? `Версия ${version} · обновлено ${formatDate(createdAt)}` : `Версия ${version}`;
+};
 
 export default function LoginScreen() {
   const { signIn, signOut, accessError } = useAuth();
@@ -50,7 +60,7 @@ export default function LoginScreen() {
       ) : (
         <Card style={styles.form}>
           <Field
-            label="Логин"
+            label="LDAP"
             value={login}
             onChangeText={setLogin}
             autoCapitalize="none"
@@ -59,7 +69,6 @@ export default function LoginScreen() {
             textContentType="username"
             returnKeyType="next"
             onSubmitEditing={() => passwordRef.current?.focus()}
-            placeholder="например, kolya"
           />
           <Field
             ref={passwordRef}
@@ -92,9 +101,9 @@ export default function LoginScreen() {
             hitSlop={space.s8}
             style={styles.claim}
           >
-            <Text style={styles.claimText}>Первый вход по LDAP — заявки из магазина</Text>
+            <Text style={styles.claimText}>Вход по LDAP</Text>
           </Pressable>
-          <Text style={styles.note}>Нет логина? Его выдаёт МВСО.</Text>
+          <Text style={styles.build}>{buildLine()}</Text>
         </Card>
       )}
     </Screen>
@@ -114,7 +123,7 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: font.body },
   claim: { minHeight: touch.min, alignSelf: 'center', justifyContent: 'center' },
   claimText: { fontSize: font.small, fontWeight: '600', color: colors.black },
-  note: { color: colors.muted, fontSize: font.small, textAlign: 'center' },
+  build: { color: colors.muted, fontSize: font.small, textAlign: 'center', marginTop: space.s4 },
   warn: { gap: space.s16 },
   warnText: { fontSize: font.body },
 });
