@@ -439,9 +439,11 @@ export const setRequestResponsible = (id: number, employeeId: number | null) =>
 export const reviewCount = () => rpc<number>('review_count');
 
 // ---------- Один путь мастера: работы в заявке, отправка с фото, плановая работа, сообщения ----------
-/** Работа для сервера (как в смене): отдел, позиция прайса или своё название, объём, исполнители, фото. */
+/** Работа для сервера (как в смене): позиция прайса или своё название, объём, исполнители, фото.
+ * Отдел с 25.11.2026 не передаётся — сервер берёт его из заявки (инициатор сам выбирает свой отдел);
+ * поле оставлено необязательным для совместимости старых сборок. */
 export type WorkPayload = {
-  department_id: number;
+  department_id?: number;
   price_item_id?: number;
   custom_name?: string;
   unit_id?: number;

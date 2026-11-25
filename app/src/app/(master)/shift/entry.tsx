@@ -10,7 +10,6 @@ import { Chip } from '../../../components/Chip';
 import { Field } from '../../../components/Field';
 import { PhotoPicker } from '../../../components/PhotoPicker';
 import { Screen } from '../../../components/Screen';
-import { SelectField } from '../../../components/SelectField';
 import { StateView } from '../../../components/StateView';
 import { useAuth } from '../../../lib/auth';
 import { addRequestWork, type RequestWork } from '../../../lib/requests';
@@ -19,12 +18,10 @@ import { humanError } from '../../../lib/errors';
 import { useEmployeeIcons } from '../../../lib/employeeIcons';
 import { listUnits, type Unit } from '../../../lib/price';
 import {
-  listActiveDepartments,
   formatQuantity,
   listMasters,
   parseQuantity,
   suggestCustomNames,
-  type DepartmentOption,
   type Person,
   type Suggestion,
 } from '../../../lib/shift';
@@ -59,7 +56,6 @@ type EntryDraft = {
   customName: string;
   unitId: number | null;
   quantity: string;
-  departmentId: number | null;
   helperIds: number[];
   note: string;
   workPhotos: DraftPhoto[];
@@ -73,10 +69,9 @@ const DRAFT_TTL = 3 * 24 * 60 * 60 * 1000;
 const draftKey = (requestId: number) => `entry-draft:${requestId}`;
 
 /**
- * Отдел последней работы — подставляется в следующую (пока приложение открыто), свой у каждого мастера.
  * Помощники по умолчанию не подставляются (05.11.2026): без помощников вся позиция — основному исполнителю.
+ * Отдел выбирает инициатор (требование 25.11) — работа попадает в отдел заявки, в форме его нет.
  */
-const lastDepartment: Record<number, number> = {};
 
 export default function EntryScreen() {
   const params = useLocalSearchParams<Params>();
@@ -89,13 +84,13 @@ export default function EntryScreen() {
   const [progress, setProgress] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const [refs, setRefs] = useState<{ masters: Person[]; departments: DepartmentOption[]; units: Unit[] } | null>(null);
+  const [refs, setRefs] = useState<{ masters: Person[]; units: Unit[] } | null>(null);
   const [refsError, setRefsError] = useState<string | null>(null);
   const loadRefs = () => {
     setRefsError(null);
-    Promise.all([listMasters(), listActiveDepartments(), listUnits()])
-      .then(([masters, departments, units]) => {
-        setRefs({ masters, departments, units });
+    Promise.all([listMasters(), listUnits()])
+      .then(([masters, units]) => {
+        setRefs({ masters, units });
       })
       .catch((e) => setRefsError(humanError(e)));
   };
@@ -123,7 +118,6 @@ export default function EntryScreen() {
   const [customName, setCustomName] = useState(editing?.custom ? editing.name : params.custom ? (params.name ?? '') : '');
   const [unitId, setUnitId] = useState<number | null>(editing && !editing.price_item_id ? (editing.unit_id ?? null) : null);
   const [quantity, setQuantity] = useState(editing ? formatQuantity(editing.quantity) : '');
-  const [departmentId, setDepartmentId] = useState<number | null>(editing?.department_id ?? (me ? lastDepartment[me.id] : undefined) ?? null);
   // основной исполнитель — вы; помощники — остальные исполнители позиции (по умолчанию нет)
   const mainId = editing?.main_id ?? me?.id;
   const [helperIds, setHelperIds] = useState<number[]>((editing?.performer_ids ?? []).filter((id) => id !== mainId));
@@ -164,7 +158,6 @@ export default function EntryScreen() {
         setCustomName(d.customName ?? '');
         setUnitId(d.unitId ?? null);
         setQuantity(d.quantity ?? '');
-        setDepartmentId(d.departmentId ?? null);
         setHelperIds(Array.isArray(d.helperIds) ? d.helperIds : []);
         setNote(d.note ?? '');
         setWorkPhotos(Array.isArray(d.workPhotos) ? d.workPhotos : []);
@@ -187,7 +180,6 @@ export default function EntryScreen() {
       customName,
       unitId,
       quantity,
-      departmentId,
       helperIds,
       note,
       workPhotos,
@@ -195,19 +187,13 @@ export default function EntryScreen() {
       savedAt: Date.now(),
     };
     AsyncStorage.setItem(storageKey, JSON.stringify(draft)).catch(() => {});
-  }, [storageKey, draftReady, priceChoice, customName, unitId, quantity, departmentId, helperIds, note, workPhotos]);
+  }, [storageKey, draftReady, priceChoice, customName, unitId, quantity, helperIds, note, workPhotos]);
 
   const isCustom = !priceChoice;
   const units = refs?.units ?? [];
   const unit = isCustom ? units.find((u) => u.id === unitId) : undefined;
   const unitCode = priceChoice?.unitCode ?? unit?.code ?? '';
   const integerOnly = priceChoice?.integerOnly ?? unit?.integer_only ?? false;
-
-  // Отдел по умолчанию — из справочника, если в смене ещё ничего не выбирали
-  // или выбранный раньше отдел выключили (например, «Магазин»).
-  useEffect(() => {
-    if (refs && (departmentId == null || !refs.departments.some((d) => d.id === departmentId))) setDepartmentId(refs.departments.find((d) => d.is_default)?.id ?? refs.departments[0]?.id ?? null);
-  }, [refs, departmentId]);
 
   // Подсказки, пока мастер печатает название своей работы: чтобы не плодить дубли.
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -261,7 +247,7 @@ export default function EntryScreen() {
       name: isCustom && customName.trim().length < 3 ? 'Введите название работы (не короче 3 букв)' : null,
       unit: isCustom && !unit ? 'Выберите единицу' : null,
       quantity: unitCode ? qty.error : null,
-      department: departmentId ? null : 'Выберите отдел',
+      department: null,
       performers: mainId ? null : 'Войдите в приложение заново',
     };
     setErrors(e);
@@ -278,7 +264,6 @@ export default function EntryScreen() {
       await addRequestWork(
         requestId,
         {
-          department_id: departmentId!,
           ...(priceChoice ? { price_item_id: priceChoice.id } : { custom_name: customName.trim().replace(/\s+/g, ' '), unit_id: unit!.id }),
           quantity: qty.value ?? Number(quantity.replace(',', '.')),
           note: note.trim() || null,
@@ -289,7 +274,6 @@ export default function EntryScreen() {
         },
         editId,
       );
-      if (me) lastDepartment[me.id] = departmentId!;
       // работа сохранена — черновик больше не нужен
       if (storageKey) AsyncStorage.removeItem(storageKey).catch(() => {});
       // назад в карточку заявки (из выбора работы — через два экрана)
@@ -391,15 +375,6 @@ export default function EntryScreen() {
       </TourTarget>
 
       <Card style={styles.card}>
-        <TourTarget id="entry.dept">
-        <SelectField
-          label="Отдел"
-          value={departmentId}
-          onChange={setDepartmentId}
-          options={refs.departments.map((d) => ({ value: d.id, label: d.name }))}
-          error={errors.department}
-        />
-        </TourTarget>
         <TourTarget id="entry.perf" style={styles.card}>
         <Text style={styles.label}>Помощники (необязательно)</Text>
         <View style={styles.chips}>
