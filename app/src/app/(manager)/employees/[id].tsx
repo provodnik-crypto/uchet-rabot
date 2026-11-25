@@ -146,7 +146,7 @@ export default function EmployeeScreen() {
         <Card style={styles.card}>
           <Text style={styles.h}>Учётная запись</Text>
           <Text style={styles.hint}>
-            Пароль инициатор придумает сам: он ставит приложение и на экране входа выбирает «Вход по LDAP».
+            Пароль инициатор придумает сам: он ставит приложение и на экране входа выбирает «Регистрация по LDAP».
             Его LDAP: {emp.ldap_code ?? '—'}. Передайте номер лично.
           </Text>
         </Card>

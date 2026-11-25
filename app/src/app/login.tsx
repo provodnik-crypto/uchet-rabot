@@ -101,7 +101,7 @@ export default function LoginScreen() {
             hitSlop={space.s8}
             style={styles.claim}
           >
-            <Text style={styles.claimText}>Вход по LDAP</Text>
+            <Text style={styles.claimText}>Регистрация по LDAP</Text>
           </Pressable>
           <Text style={styles.build}>{buildLine()}</Text>
         </Card>
@@ -121,8 +121,16 @@ const styles = StyleSheet.create({
   tick: { fontSize: font.lead, fontWeight: '800' },
   showText: { fontSize: font.body },
   error: { color: colors.danger, fontSize: font.body },
-  claim: { minHeight: touch.min, alignSelf: 'center', justifyContent: 'center' },
-  claimText: { fontSize: font.small, fontWeight: '600', color: colors.black },
+  claim: {
+    minHeight: touch.min,
+    borderRadius: radius.control,
+    backgroundColor: colors.subtle,
+    borderWidth: stroke.outline,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  claimText: { fontSize: font.body, fontWeight: '600', color: colors.black },
   build: { color: colors.muted, fontSize: font.small, textAlign: 'center', marginTop: space.s4 },
   warn: { gap: space.s16 },
   warnText: { fontSize: font.body },
