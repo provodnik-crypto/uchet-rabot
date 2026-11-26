@@ -9,9 +9,11 @@ export function FileLink({ path, name }: { path: string; name: string }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
-    signedUrls([path]).then((m) => {
-      if (alive) setUrl(m[path] ?? null);
-    });
+    signedUrls([path])
+      .then((m) => {
+        if (alive) setUrl(m[path] ?? null);
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };
@@ -19,9 +21,13 @@ export function FileLink({ path, name }: { path: string; name: string }) {
   const open = async () => {
     let u = url;
     if (!u) {
-      const m = await signedUrls([path]);
-      u = m[path] ?? null;
-      if (u) setUrl(u);
+      try {
+        const m = await signedUrls([path]);
+        u = m[path] ?? null;
+        if (u) setUrl(u);
+      } catch {
+        return;
+      }
     }
     if (u) Linking.openURL(u).catch(() => {});
   };
