@@ -6,6 +6,7 @@ import { BigButton } from '../../../components/BigButton';
 import { Card } from '../../../components/Card';
 import { Chip } from '../../../components/Chip';
 import { Field } from '../../../components/Field';
+import { FileLink } from '../../../components/FileLink';
 import { RequestFeed } from '../../../components/RequestFeed';
 import { RequestExtras } from '../../../components/RequestExtras';
 import { RequestTitle } from '../../../components/RequestTitle';
@@ -270,6 +271,14 @@ function RequestDetail({ r }: { r: RequestRow }) {
         {itsm && r.service ? <Text style={styles.meta}>{r.service}</Text> : null}
         {(card ? card.description : r.description) ? <Text style={styles.body}>{card ? card.description : r.description}</Text> : null}
         <RequestExtras requestId={r.id} />
+        {card?.files?.length ? (
+          <View style={styles.files}>
+            <Text style={styles.meta}>Файлы от инициатора:</Text>
+            {card.files.map((f) => (
+              <FileLink key={f.path} path={f.path} name={f.name} />
+            ))}
+          </View>
+        ) : null}
         {itsm ? (
           <>
             <Text style={styles.meta}>
@@ -490,6 +499,7 @@ const styles = StyleSheet.create({
   body: { fontSize: font.body },
   closed: { fontSize: font.small, color: colors.danger, fontWeight: '700' },
   card: { gap: space.s12 },
+  files: { gap: space.s4 },
   pause: { gap: space.s8, padding: space.s12, borderRadius: radius.card, borderWidth: stroke.outline, borderColor: colors.noteText, backgroundColor: colors.note },
   pauseTitle: { fontSize: font.body, fontWeight: '800', color: colors.noteText },
   h: { fontSize: font.body, fontWeight: '700' },

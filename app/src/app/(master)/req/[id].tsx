@@ -7,6 +7,7 @@ import { BigButton } from '../../../components/BigButton';
 import { Chip } from '../../../components/Chip';
 import { DueLine } from '../../../components/DueLine';
 import { Field } from '../../../components/Field';
+import { FileLink } from '../../../components/FileLink';
 import { RequestFeed } from '../../../components/RequestFeed';
 import { Screen } from '../../../components/Screen';
 import { Section } from '../../../components/Section';
@@ -217,6 +218,14 @@ export default function RequestCardScreen() {
             </Text>
           </TourTarget>
           <RequestExtras requestId={r.id} />
+          {r?.files?.length ? (
+            <View style={styles.files}>
+              <Text style={styles.meta}>Файлы от инициатора:</Text>
+              {r.files.map((f) => (
+                <FileLink key={f.path} path={f.path} name={f.name} />
+              ))}
+            </View>
+          ) : null}
           {extra ? (
             <View style={styles.initBox}>
               {extra.department_name ? <Text style={styles.meta}>Отдел: {extra.department_name}</Text> : null}
@@ -551,6 +560,7 @@ function ReasonPanel({
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: space.s2 },
+  files: { gap: space.s4 },
   pressed: { opacity: opacity.pressed },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s6 },
   text: { fontSize: font.text, lineHeight: lineHeight.text },

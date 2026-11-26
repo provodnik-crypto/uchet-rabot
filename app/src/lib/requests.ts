@@ -328,6 +328,8 @@ export type RequestCard = {
   spent_minutes: number;
   time_by_day: { work_date: string; minutes: number; author: string; shift_uuid?: string }[];
   events: RequestEvent[];
+  /** Файлы, приложенные инициатором (request_files). */
+  files?: { path: string; name: string; size_bytes: number | null }[];
 };
 export type RequestEvent = {
   /** Есть в новых версиях базы (нужно, чтобы исправить или удалить сообщение). */
@@ -372,6 +374,11 @@ export const eventText = (kind: string) => ((eventLabel as Record<string, string
 
 export const requestCard = (ref: { id?: number; number?: string }) =>
   rpc<RequestCard | null>('request_card', { p_id: ref.id ?? null, p_number: ref.number ?? null });
+/** Инициатор прикладывает файлы к открытой заявке (своей или своего отдела). */
+export const addRequestFiles = (
+  id: number,
+  files: { path: string; name: string; size_bytes: number | null }[],
+) => rpc<number>('add_request_files', { p_request: id, p_files: files });
 
 /** Доп. поля заявки инициатора (к ответу request_card клиент добавляет сам). */
 export type RequestExtraFields = {

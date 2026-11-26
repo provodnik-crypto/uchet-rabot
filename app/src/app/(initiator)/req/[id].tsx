@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppHeader } from '../../../components/AppHeader';
 import { BigButton } from '../../../components/BigButton';
 import { Card } from '../../../components/Card';
 import { Field } from '../../../components/Field';
+import { FileLink } from '../../../components/FileLink';
 import { PhotoStrip } from '../../../components/PhotoStrip';
 import { Screen, useScreenRefresh } from '../../../components/Screen';
 import { StateView } from '../../../components/StateView';
@@ -16,10 +17,10 @@ import {
   submitInitiatorRating,
 } from '../../../lib/initiators';
 import { humanError } from '../../../lib/errors';
-import { holdText } from '../../../lib/requests';
+import { holdText, addRequestFiles } from '../../../lib/requests';
 import { confirm } from '../../../lib/confirm';
 import { formatDate } from '../../../lib/dates';
-import { signedUrls } from '../../../lib/workPhotos';
+import { pickFile, uploadFiles, toFilesPayload } from '../../../lib/workPhotos';
 import { useFocusQuery } from '../../../lib/useQuery';
 import { colors, font, space } from '../../../theme';
 
@@ -35,7 +36,27 @@ export default function InitiatorRequestScreen() {
   const [ratingComment, setRatingComment] = useState('');
   const [sendingRating, setSendingRating] = useState(false);
   const [ratingError, setRatingError] = useState<string | null>(null);
+  const [addingFile, setAddingFile] = useState(false);
   const r = q.data;
+
+  /** Прикрепить файл к открытой заявке (МВСО увидит его в карточке). */
+  async function attachFile() {
+    if (!r || addingFile) return;
+    const f = await pickFile();
+    if (!f) return;
+    setAddingFile(true);
+    setError(null);
+    try {
+      const uploaded: typeof f[] = [];
+      await uploadFiles([f], (done) => uploaded.push(done), () => {});
+      await addRequestFiles(r.id, toFilesPayload(uploaded));
+      await q.reload();
+    } catch (e) {
+      setError(humanError(e));
+    } finally {
+      setAddingFile(false);
+    }
+  }
 
   async function cancel() {
     if (!r) return;
@@ -89,6 +110,15 @@ export default function InitiatorRequestScreen() {
                 <FileLink key={f.path} path={f.path} name={f.name} />
               ))}
             </View>
+          ) : null}
+          {r.status !== 'closed' && r.status !== 'cancelled' ? (
+            <BigButton
+              title={addingFile ? 'Загружаю файл…' : 'Приложить файл (PDF, Word…)'}
+              variant="secondary"
+              onPress={attachFile}
+              loading={addingFile}
+              disabled={addingFile}
+            />
           ) : null}
           <Text style={styles.line}>
             Инициатор: <Text style={styles.strong}>{r.creator_name}</Text>
@@ -194,38 +224,9 @@ export default function InitiatorRequestScreen() {
   );
 }
 
-/** Файл-вложение: подписанная ссылка → открыть системным просмотрщиком. */
-function FileLink({ path, name }: { path: string; name: string }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    signedUrls([path]).then((m) => {
-      if (alive) setUrl(m[path] ?? null);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [path]);
-  const open = async () => {
-    let u = url;
-    if (!u) {
-      const m = await signedUrls([path]);
-      u = m[path] ?? null;
-      if (u) setUrl(u);
-    }
-    if (u) Linking.openURL(u).catch(() => {});
-  };
-  return (
-    <Pressable onPress={open} accessibilityRole="link" accessibilityLabel={`Открыть файл ${name}`}>
-      <Text style={styles.fileLink}>📎 {name}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   card: { gap: space.s12 },
   files: { gap: space.s4 },
-  fileLink: { fontSize: font.body, color: colors.info, textDecorationLine: 'underline' },
   pills: { flexDirection: 'row', alignItems: 'center', gap: space.s8, flexWrap: 'wrap' },
   subject: { fontSize: font.lead, fontWeight: '700' },
   line: { fontSize: font.body },
