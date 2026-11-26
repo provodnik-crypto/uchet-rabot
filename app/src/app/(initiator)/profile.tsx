@@ -45,6 +45,11 @@ export default function InitiatorProfile() {
       setError('Выберите отдел');
       return;
     }
+    // телефон обязателен (26.11): нужен хотя бы один — мобильный или рабочий от МВСО
+    if (!mobile.trim() && !profile?.work_phone) {
+      setError('Укажите мобильный — он нужен для связи по заявкам');
+      return;
+    }
     setSaving(true);
     setError(null);
     setSaved(false);
@@ -94,7 +99,7 @@ export default function InitiatorProfile() {
           }}
           keyboardType="phone-pad"
           placeholder="+7…"
-          hint="Видит только МВСО. Рабочие телефоны 031XXX вписывает МВСО."
+          hint="Видит только МВСО. Нужен для связи по заявкам — без него заявку создать нельзя. Рабочие телефоны 031XXX вписывает МВСО."
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {saved ? <Text style={styles.meta}>Сохранено.</Text> : null}

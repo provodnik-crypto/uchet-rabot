@@ -66,6 +66,8 @@ export default function NewInitiatorRequestScreen() {
   const departments = deptQ.data ?? [];
   // поле «Отдел» появляется, только если в профиле отдел не выбран
   const needDeptPick = profileReady && !deptId;
+  // телефон обязателен (26.11): мобильный из профиля или рабочий от МВСО
+  const noPhone = profileReady && !!profile && !profile.mobile && !profile.work_phone;
   const deptOptions = departments.filter((d) => d.is_active).map((d) => ({ value: d.id, label: d.name }));
   const deptName =
     departments.find((d) => d.id === deptId)?.name ??
@@ -89,6 +91,7 @@ export default function NewInitiatorRequestScreen() {
   }
 
   function validate(): string | null {
+    if (noPhone) return 'Сначала укажите свой мобильный в профиле — мастер должен уметь вам позвонить';
     if (!category) return 'Выберите категорию заявки';
     if (description.trim().length < 3) return 'Опишите задачу';
     if (description.trim().length > 200) return 'Описание: до 200 знаков';
@@ -213,6 +216,17 @@ export default function NewInitiatorRequestScreen() {
     >
       <Text style={styles.hint}>Поля со звёздочкой — обязательные. Фото помогает мастеру понять задачу.</Text>
 
+      {noPhone ? (
+        <View style={styles.phoneWarn}>
+          <Text style={styles.phoneWarnText}>
+            Укажите свой мобильный в профиле — без телефона заявку создать нельзя. Номер видит только МВСО.
+          </Text>
+          <Text style={styles.link} onPress={() => router.push('/profile')}>
+            Открыть профиль
+          </Text>
+        </View>
+      ) : null}
+
       <Text style={styles.label}>Категория заявки *</Text>
       <View style={styles.chips}>
         {WORK_CATEGORIES.map((c) => (
@@ -314,6 +328,8 @@ const styles = StyleSheet.create({
   label: { fontSize: font.small, fontWeight: '600', color: colors.muted },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s8 },
   newDept: { gap: space.s8 },
+  phoneWarn: { gap: space.s8, padding: space.s12, borderRadius: radius.small, backgroundColor: colors.subtle, borderWidth: stroke.hair, borderColor: colors.border },
+  phoneWarnText: { fontSize: font.small, color: colors.text },
   link: { fontSize: font.small, color: colors.secondary, fontWeight: '600' },
   error: { color: colors.danger, fontSize: font.body },
   // поля ввода выше: текст виден целиком, поле не уходит под клавиатуру (Screen + useKeepAboveKeyboard)
