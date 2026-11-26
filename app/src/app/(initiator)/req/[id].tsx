@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppHeader } from '../../../components/AppHeader';
 import { BigButton } from '../../../components/BigButton';
@@ -19,6 +19,7 @@ import { humanError } from '../../../lib/errors';
 import { holdText } from '../../../lib/requests';
 import { confirm } from '../../../lib/confirm';
 import { formatDate } from '../../../lib/dates';
+import { signedUrls } from '../../../lib/workPhotos';
 import { useFocusQuery } from '../../../lib/useQuery';
 import { colors, font, space } from '../../../theme';
 
@@ -81,6 +82,14 @@ export default function InitiatorRequestScreen() {
             {r.place ? `, ${r.place}` : ''}
           </Text>
           <PhotoStrip photos={r.photos as unknown as { entry_id: number; photo_position: number; path: string; thumb_path: string }[]} />
+          {r.files?.length ? (
+            <View style={styles.files}>
+              <Text style={styles.line}>Файлы:</Text>
+              {r.files.map((f) => (
+                <FileLink key={f.path} path={f.path} name={f.name} />
+              ))}
+            </View>
+          ) : null}
           <Text style={styles.line}>
             Инициатор: <Text style={styles.strong}>{r.creator_name}</Text>
           </Text>
@@ -185,8 +194,38 @@ export default function InitiatorRequestScreen() {
   );
 }
 
+/** Файл-вложение: подписанная ссылка → открыть системным просмотрщиком. */
+function FileLink({ path, name }: { path: string; name: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    signedUrls([path]).then((m) => {
+      if (alive) setUrl(m[path] ?? null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+  const open = async () => {
+    let u = url;
+    if (!u) {
+      const m = await signedUrls([path]);
+      u = m[path] ?? null;
+      if (u) setUrl(u);
+    }
+    if (u) Linking.openURL(u).catch(() => {});
+  };
+  return (
+    <Pressable onPress={open} accessibilityRole="link" accessibilityLabel={`Открыть файл ${name}`}>
+      <Text style={styles.fileLink}>📎 {name}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { gap: space.s12 },
+  files: { gap: space.s4 },
+  fileLink: { fontSize: font.body, color: colors.info, textDecorationLine: 'underline' },
   pills: { flexDirection: 'row', alignItems: 'center', gap: space.s8, flexWrap: 'wrap' },
   subject: { fontSize: font.lead, fontWeight: '700' },
   line: { fontSize: font.body },

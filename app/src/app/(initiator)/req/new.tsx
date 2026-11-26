@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Keyboard, Image, StyleSheet, View } from 'react-native';
+import { Keyboard, Image, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { openDialog } from '../../../components/AppDialog';
 import { AppHeader } from '../../../components/AppHeader';
@@ -21,8 +21,19 @@ import {
 } from '../../../lib/initiators';
 import { cleanDepartmentName, listDepartments } from '../../../lib/departments';
 import { useFocusQuery } from '../../../lib/useQuery';
-import { uploadPhotos, forgetLocalPhotos, toPayload, type DraftPhoto } from '../../../lib/workPhotos';
-import { colors, font, radius, space, stroke } from '../../../theme';
+import {
+  uploadPhotos,
+  forgetLocalPhotos,
+  toPayload,
+  pickFile,
+  uploadFiles,
+  forgetLocalFiles,
+  toFilesPayload,
+  MAX_FILES,
+  type DraftPhoto,
+  type DraftFile,
+} from '../../../lib/workPhotos';
+import { colors, font, lineHeight, radius, space, stroke } from '../../../theme';
 
 /** Экран «Новая заявка»: тот же состав сведений, что в бумажном шаблоне, но коротко и с фото. */
 export default function NewInitiatorRequestScreen() {
@@ -32,6 +43,7 @@ export default function NewInitiatorRequestScreen() {
   const [deptId, setDeptId] = useState<number | null>(null);
   const [place, setPlace] = useState('');
   const [photos, setPhotos] = useState<DraftPhoto[]>([]);
+const [files, setFiles] = useState<DraftFile[]>([]);
   const [urgent, setUrgent] = useState(false);
   const [materials, setMaterials] = useState('');
   const [newDept, setNewDept] = useState('');
@@ -136,6 +148,22 @@ export default function NewInitiatorRequestScreen() {
           return;
         }
       }
+      // файлы-вложения (необязательные) — в тот же бакет, после фото
+      if (files.some((f) => !f.path)) {
+        setProgress('Загружаю файлы…');
+        try {
+          await uploadFiles(
+            files,
+            (f) => setFiles((prev) => prev.map((x) => (x.key === f.key ? f : x))),
+            (done, total) => setProgress(`Загружаю файлы… ${done} из ${total}`),
+          );
+        } catch {
+          setBusy(false);
+          setProgress('');
+          setError('Не удалось загрузить файл — проверьте интернет и нажмите «Подтверждаю» ещё раз');
+          return;
+        }
+      }
       setProgress('Отправляю заявку…');
       const res = await createInitiatorRequest({
         category: category!,
@@ -147,8 +175,10 @@ export default function NewInitiatorRequestScreen() {
         safety: urgent,
         materials: materials.trim() || null,
         photos: toPayload(photos.map((p) => uploaded.get(p.key) ?? p)),
+        files: toFilesPayload(files),
       });
       forgetLocalPhotos(photos);
+      forgetLocalFiles(files);
       setBusy(false);
       setProgress('');
       await openDialog({
@@ -191,6 +221,17 @@ export default function NewInitiatorRequestScreen() {
             })}
           </View>
         </View>
+
+        {files.length ? (
+          <View style={styles.reviewPhotos}>
+            <Text style={styles.reviewLabel}>Файлы</Text>
+            {files.map((f) => (
+              <Text key={f.key} style={styles.reviewFile}>
+                📎 {f.name}
+              </Text>
+            ))}
+          </View>
+        ) : null}
 
         {urgent ? (
           <ReviewRow label="Заявка по безопасности" value="Да — требует реакции МВСО" />
@@ -284,6 +325,39 @@ export default function NewInitiatorRequestScreen() {
       </View>
 
       <View>
+        <Text style={styles.label}>Файлы (необязательно)</Text>
+        {files.map((f) => (
+          <View key={f.key} style={styles.fileRow}>
+            <Text style={styles.fileName} numberOfLines={1}>
+              📎 {f.name}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Удалить файл ${f.name}`}
+              hitSlop={8}
+              onPress={() => setFiles((prev) => prev.filter((x) => x.key !== f.key))}
+            >
+              <Text style={styles.fileRemove}>Удалить</Text>
+            </Pressable>
+          </View>
+        ))}
+        {files.length < MAX_FILES ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Приложить файл"
+            style={({ pressed }) => [styles.fileAdd, pressed && { opacity: 0.7 }]}
+            onPress={async () => {
+              const f = await pickFile();
+              if (f) setFiles((prev) => (prev.some((x) => x.key === f.key) ? prev : [...prev, f]));
+            }}
+          >
+            <Text style={styles.fileAddText}>📎 Приложить файл (PDF, Word, Excel…)</Text>
+          </Pressable>
+        ) : null}
+        <Text style={styles.fileHint}>Например, проектную документацию. Не обязательно.</Text>
+      </View>
+
+      <View>
         <Chip
           label="Срочно. Заявка связана с безопасностью"
           selected={urgent}
@@ -340,6 +414,13 @@ const styles = StyleSheet.create({
   reviewLabel: { fontSize: font.small, fontWeight: '600', color: colors.muted },
   reviewValue: { fontSize: font.body, color: colors.text },
   reviewPhotos: { gap: space.s4 },
+  reviewFile: { fontSize: font.list, lineHeight: lineHeight.list },
+  fileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s8, paddingVertical: space.s4 },
+  fileName: { fontSize: font.list, flex: 1 },
+  fileRemove: { fontSize: font.caption, color: colors.danger },
+  fileAdd: { borderWidth: stroke.outline, borderColor: colors.border, borderRadius: radius.small, paddingVertical: space.s8, paddingHorizontal: space.s12, alignItems: 'center', marginTop: space.s4 },
+  fileAddText: { fontSize: font.list, color: colors.secondary },
+  fileHint: { fontSize: font.caption, color: colors.muted, marginTop: space.s4 },
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s8 },
   thumb: { width: 96, height: 96, borderRadius: radius.small, backgroundColor: colors.border },
 });

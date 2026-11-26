@@ -277,3 +277,110 @@ export async function uploadAll(photos: DraftPhoto[], onProgress: (text: string 
   onProgress(null);
   return photos.map((p) => done.get(p.key) ?? p);
 }
+
+// ---------- Файлы-вложения заявки (проектная документация и т.п.; необязательно) ----------
+
+/** Файл-вложение в черновике: выбранный на телефоне (localUri) и/или уже загруженный (path). */
+export type DraftFile = {
+  key: string;
+  /** Показываемое имя (например «проект.pdf»). */
+  name: string;
+  localUri?: string;
+  path?: string;
+  size?: number;
+};
+
+export const MAX_FILES = 5;
+
+/** MIME по расширению — список совпадает с разрешённым в бакете (миграция 20261124000028). */
+const FILE_MIME: Record<string, string> = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  zip: 'application/zip',
+  rar: 'application/x-rar-compressed',
+  txt: 'text/plain',
+};
+
+const FILE_TYPES = Object.values(FILE_MIME);
+
+const fileExt = (name: string) => (name.split('.').pop() ?? '').toLowerCase();
+
+/** Выбрать документ (PDF, Word, Excel, архив, текст). null — если передумали. */
+export async function pickFile(): Promise<DraftFile | null> {
+  const DocumentPicker = await import('expo-document-picker');
+  const res = await DocumentPicker.getDocumentAsync({
+    multiple: false,
+    copyToCacheDirectory: true,
+    type: FILE_TYPES,
+  });
+  if (res.canceled) return null;
+  const a = res.assets[0];
+  if (!a) return null;
+  const ext = fileExt(a.name ?? '');
+  if (!FILE_MIME[ext]) {
+    await openDialog({
+      title: 'Формат не поддерживается',
+      message: 'Можно приложить: PDF, Word, Excel, PowerPoint, ZIP, RAR или текстовый файл.',
+      buttons: [{ text: 'Понятно', style: 'cancel' }],
+    });
+    return null;
+  }
+  return { key: uuid(), name: a.name ?? `документ.${ext}`, localUri: a.uri, size: a.size ?? undefined };
+}
+
+/** Удалить с телефона временные копии файлов (после загрузки). */
+export function forgetLocalFiles(files: DraftFile[]) {
+  if (Platform.OS === 'web') return;
+  const fs: typeof import('expo-file-system') = require('expo-file-system');
+  for (const f of files) {
+    if (!f.localUri) continue;
+    try {
+      const file = new fs.File(f.localUri);
+      if (file.exists) file.delete();
+    } catch {
+      // не страшно: это кэш
+    }
+  }
+}
+
+/**
+ * Загружает ещё не загруженные файлы (у которых нет path) в тот же бакет, что фото.
+ * onUploaded вызывается после каждого файла, чтобы сохранить путь в черновик.
+ */
+export async function uploadFiles(
+  files: DraftFile[],
+  onUploaded: (file: DraftFile) => void,
+  onProgress: (done: number, total: number) => void,
+) {
+  const { data } = await supabase.auth.getSession();
+  const uid = data.session?.user.id;
+  if (!uid) throw new Error('Войдите в приложение заново');
+  const todo = files.filter((f) => !f.path);
+  let done = 0;
+  onProgress(done, todo.length);
+  for (const f of todo) {
+    if (!f.localUri) throw new Error('Файл не найден на телефоне — удалите его и добавьте снова');
+    const ext = fileExt(f.name);
+    const path = `${uid}/${uuid()}.${ext}`;
+    const { error } = await supabase.storage.from(BUCKET).upload(path, await readBytes(f.localUri), {
+      contentType: FILE_MIME[ext] ?? 'application/octet-stream',
+      upsert: false,
+    });
+    if (error && !/exists/i.test(error.message)) throw error;
+    onUploaded({ ...f, path });
+    done++;
+    onProgress(done, todo.length);
+  }
+}
+
+/** Для отправки на сервер: только загруженные файлы. */
+export function toFilesPayload(files: DraftFile[] | undefined) {
+  return (files ?? [])
+    .filter((f) => f.path)
+    .map((f) => ({ path: f.path!, name: f.name, size_bytes: f.size ?? null }));
+}

@@ -33,6 +33,8 @@ export type InitiatorCard = Omit<InitiatorRequest, 'created_at' | 'due_date'> & 
   registered_at: string;
   due_at: string | null;
   photos: { path: string; thumb_path: string }[];
+  /** Файлы-вложения (проектная документация и т.п.), необязательные. */
+  files?: { path: string; name: string; size_bytes: number | null }[];
   /** Своя заявка (иначе — заявка отдела). */
   is_mine?: boolean;
   /** Причина закрытия или отмены от МВСО (kinds 'close'/'cancel' в ленте); есть у закрытых не «Принятых» заявок. */
@@ -81,6 +83,8 @@ export type NewInitiatorRequest = {
   materials?: string | null;
   /** Уже загруженные в storage фото (uploadPhotos + toPayload из lib/workPhotos). */
   photos: Array<{ path?: string; thumb_path?: string }>;
+  /** Уже загруженные в storage файлы (uploadFiles): путь, показываемое имя, размер. */
+  files?: Array<{ path: string; name: string; size_bytes: number | null }>;
 };
 
 export async function createInitiatorRequest(input: NewInitiatorRequest): Promise<{ id: number; number: string }> {
@@ -95,6 +99,7 @@ export async function createInitiatorRequest(input: NewInitiatorRequest): Promis
     p_safety: input.safety ?? false,
     p_materials: input.materials ?? null,
     p_photos: input.photos,
+    p_files: input.files ?? [],
   });
   if (error) throw error;
   const row = Array.isArray(data) ? data[0] : data;
