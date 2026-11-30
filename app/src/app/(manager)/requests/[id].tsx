@@ -248,6 +248,11 @@ function RequestDetail({ r }: { r: RequestRow }) {
     });
   }
 
+  // Текст заявки: описание, а если его нет (инициаторские) — тема, но не дублируя заголовок
+  const bodyText =
+    (card ? card.description : r.description) ||
+    ((card ? card.subject : r.subject) !== (card ? card.operation : r.operation) ? (card ? card.subject : r.subject) : null);
+
   return (
     <Screen status={cardQ} frame>
       <Text style={styles.number}>{requestLabel(r.number)}</Text>
@@ -269,7 +274,7 @@ function RequestDetail({ r }: { r: RequestRow }) {
           }}
         />
         {itsm && r.service ? <Text style={styles.meta}>{r.service}</Text> : null}
-        {(card ? card.description : r.description) ? <Text style={styles.body}>{card ? card.description : r.description}</Text> : null}
+        {bodyText ? <Text style={styles.body}>{bodyText}</Text> : null}
         <RequestExtras requestId={r.id} />
         {card?.files?.length ? (
           <View style={styles.files}>

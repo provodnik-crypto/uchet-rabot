@@ -243,6 +243,15 @@ export type WhatsNew = {
 
 export const WHATS_NEW: WhatsNew[] = [
   {
+    id: '2026-11-30a',
+    date: '30.11.2026',
+    master: [],
+    manager: [
+      'В карточке заявки снова виден полный текст заявки (раньше он был только в общем списке).',
+    ],
+    initiator: [],
+  },
+  {
     id: '2026-11-26c',
     date: '26.11.2026',
     master: [
