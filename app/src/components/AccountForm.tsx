@@ -22,9 +22,9 @@ export function AccountForm({ login, password, onPassword, passwordError }: Prop
           onChangeText={login.onChange}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="например, kolya"
+          placeholder="LDAP"
           error={login.error}
-          hint="Латинские буквы и цифры, от 3 символов"
+          hint="Введите LDAP"
         />
       ) : null}
       <Field
