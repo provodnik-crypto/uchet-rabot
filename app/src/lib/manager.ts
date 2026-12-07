@@ -247,3 +247,18 @@ export async function addRequest(number: string) {
 
 export const setRequestState = (requestId: number, done: boolean) => rpc<void>('set_request_state', { p_request: requestId, p_done: done });
 
+// ---------- Магазины (переключатель для тестового аккаунта РЭБ) ----------
+export type StoreRow = { id: number; code: string; name: string };
+
+/** Активные магазины — для быстрого переключения. */
+export async function listStores(): Promise<StoreRow[]> {
+  const { data, error } = await supabase.from('stores').select('id, code, name').eq('is_active', true).order('id');
+  if (error) throw error;
+  return (data ?? []) as StoreRow[];
+}
+
+/** Переключить свой магазин (доступно только тестовому аккаунту 60133303). Возвращает название. */
+export async function switchStore(pStore: number): Promise<string> {
+  return rpc<string>('switch_my_store', { p_store: pStore });
+}
+

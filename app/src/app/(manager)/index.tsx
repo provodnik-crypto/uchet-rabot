@@ -1,14 +1,16 @@
 import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { Card } from '../../components/Card';
 import { Icon, type IconName } from '../../components/Icon';
 import { Screen } from '../../components/Screen';
 import { appVersionLabel } from '../../lib/appUpdate';
 import { useAuth } from '../../lib/auth';
-import { awaitingTotals, managerDashboard, managerRatingSummary, monthName, presetPeriod, requestCounts } from '../../lib/manager';
+import { awaitingTotals, listStores, managerDashboard, managerRatingSummary, monthName, presetPeriod, requestCounts, switchStore, type StoreRow } from '../../lib/manager';
 import { myNotifications, reviewCount, requestLabel } from '../../lib/requests';
+import { clearQueryCache } from '../../lib/useQuery';
+import { humanError } from '../../lib/errors';
 import { Notices, type Notice } from '../../components/Notices';
 import { formatKop } from '../../lib/money';
 import { storeToday } from '../../lib/today';
@@ -87,6 +89,38 @@ export default function ManagerHome() {
   const { data: ratings } = ratingQ;
   const { autoStart } = useTour();
   const focused = useIsFocused();
+  // быстрое переключение магазина (тестовый аккаунт РЭБ 60133303)
+  const canSwitchStores = me?.ldapCode === '60133303';
+  const [store, setStore] = useState<{ id: number | null; name: string | null }>({ id: me?.storeId ?? null, name: me?.storeName ?? null });
+  const [storePick, setStorePick] = useState(false);
+  const [storeList, setStoreList] = useState<StoreRow[] | null>(null);
+  const [storeError, setStoreError] = useState<string | null>(null);
+  async function openStorePicker() {
+    setStoreError(null);
+    setStorePick(true);
+    try {
+      setStoreList(await listStores());
+    } catch (e) {
+      setStorePick(false);
+      setStoreError(humanError(e));
+    }
+  }
+  async function pickStore(s: StoreRow) {
+    setStorePick(false);
+    try {
+      const label = await switchStore(s.id);
+      await clearQueryCache();
+      setStore({ id: s.id, name: label });
+      dashQ.reload();
+      reviewQ.reload();
+      notesQ.reload();
+      countsQ.reload();
+      awaitingQ.reload();
+      ratingQ.reload();
+    } catch (e) {
+      setStoreError(humanError(e));
+    }
+  }
   // первый вход на этом телефоне — обучение, после обновлений — «Что нового»
   useEffect(() => {
     if (focused && data) autoStart('manager', false);
@@ -96,7 +130,15 @@ export default function ManagerHome() {
       <View style={styles.top}>
         <View style={styles.flex}>
           <Text style={styles.hello}>{me?.displayName}</Text>
-          <Text style={styles.sub}>МВСО</Text>
+          {canSwitchStores && store.name ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Сменить магазин" onPress={openStorePicker} style={styles.storeChip}>
+              <Text style={styles.storeChipText}>{store.name}</Text>
+              <Icon name="chevronRight" size={iconSize.small} />
+            </Pressable>
+          ) : (
+            <Text style={styles.sub}>МВСО</Text>
+          )}
+          {storeError ? <Text style={styles.storeError}>{storeError}</Text> : null}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Выйти" onPress={signOut} style={styles.round}>
           <Icon name="logout" size={iconSize.medium} />
@@ -193,6 +235,30 @@ export default function ManagerHome() {
 
       <Text style={styles.role}>Вы вошли как МВСО · {me?.login}</Text>
       <Text style={styles.role}>{appVersionLabel()}</Text>
+
+      <Modal visible={storePick} transparent animationType="fade" onRequestClose={() => setStorePick(false)}>
+        <Pressable style={styles.storeOverlay} onPress={() => setStorePick(false)}>
+          <Pressable style={styles.storeSheet} onPress={() => {}}>
+            <Text style={styles.storeSheetTitle}>Выберите магазин</Text>
+            {(storeList ?? []).map((s) => (
+              <Pressable
+                key={s.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Магазин ${s.code} ${s.name}`}
+                onPress={() => pickStore(s)}
+                style={({ pressed }) => [styles.storeRow, pressed && { opacity: opacity.soft }]}
+              >
+                <Text style={[styles.storeRowText, s.id === store.id && styles.storeRowActive]}>
+                  {s.code} · {s.name}{s.id === store.id ? ' — сейчас' : ''}
+                </Text>
+              </Pressable>
+            ))}
+            <Pressable accessibilityRole="button" onPress={() => setStorePick(false)} style={styles.storeCancel}>
+              <Text style={styles.storeCancelText}>Отмена</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
@@ -237,6 +303,17 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: space.s10 },
   hello: { fontSize: font.title, fontWeight: '700' },
   sub: { fontSize: font.caption, color: colors.secondary },
+  storeChip: { flexDirection: 'row', alignItems: 'center', gap: space.s4, alignSelf: 'flex-start', marginTop: 2, paddingHorizontal: space.s8, paddingVertical: 2, borderRadius: radius.small, backgroundColor: colors.card },
+  storeChipText: { fontSize: font.caption, color: colors.secondary, fontWeight: '600' },
+  storeError: { fontSize: font.caption, color: colors.danger, marginTop: 2 },
+  storeOverlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s24 },
+  storeSheet: { width: '100%', maxWidth: 420, borderRadius: radius.card, backgroundColor: colors.card, padding: space.s16, gap: space.s2 },
+  storeSheetTitle: { fontSize: font.title, fontWeight: '700', marginBottom: space.s6 },
+  storeRow: { paddingVertical: space.s10, paddingHorizontal: space.s8, borderRadius: radius.small },
+  storeRowText: { fontSize: font.body },
+  storeRowActive: { fontWeight: '700', color: colors.brand },
+  storeCancel: { marginTop: space.s6, alignItems: 'center', paddingVertical: space.s10 },
+  storeCancelText: { fontSize: font.body, color: colors.secondary },
   round: { width: touch.icon, height: touch.icon, borderRadius: radius.round, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   month: { gap: space.s4, backgroundColor: colors.black, borderRadius: radius.card, paddingHorizontal: space.s16, paddingVertical: space.s14 },
   monthLabel: { fontSize: font.small, color: colors.onDarkMuted },

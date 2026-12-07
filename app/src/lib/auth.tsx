@@ -8,7 +8,7 @@ import { clearQueryCache, setQueryCacheUser } from './useQuery';
 
 export type Role = 'master' | 'manager' | 'initiator';
 
-export type Me = { id: number; displayName: string; role: Role; login: string | null };
+export type Me = { id: number; displayName: string; role: Role; login: string | null; storeId: number | null; storeName: string | null; ldapCode: string | null };
 
 type AuthState = {
   loading: boolean;
@@ -30,7 +30,7 @@ async function loadMe(): Promise<Me | null> {
   if (error) throw error;
   const row = Array.isArray(data) ? data[0] : data;
   if (!row) return null;
-  return { id: row.id, displayName: row.display_name, role: row.role, login: row.login };
+  return { id: row.id, displayName: row.display_name, role: row.role, login: row.login, storeId: row.store_id ?? null, storeName: row.store_name ?? null, ldapCode: row.ldap_code ?? null };
 }
 
 /** Последний «кто я» на этом телефоне: без связи приложение открывается с запомненными данными. */
@@ -41,7 +41,7 @@ async function savedMe(userId: string): Promise<Me | null> {
   try {
     const raw = await AsyncStorage.getItem(ME_KEY);
     const m = raw ? (JSON.parse(raw) as SavedMe) : null;
-    return m && m.userId === userId ? { id: m.id, displayName: m.displayName, role: m.role, login: m.login } : null;
+    return m && m.userId === userId ? { id: m.id, displayName: m.displayName, role: m.role, login: m.login, storeId: m.storeId ?? null, storeName: m.storeName ?? null, ldapCode: m.ldapCode ?? null } : null;
   } catch {
     return null;
   }
