@@ -77,10 +77,14 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-export const searchWork = (q: string, category: string | null = null, subcategory: string | null = null, limit = 50) =>
-  rpc<WorkItem[]>('search_price_items', { q, p_category: category, p_subcategory: subcategory, p_limit: limit });
+export const searchWork = (q: string, category: string | null = null, subcategory: string | null = null, limit = 50, workType: string | null = null) =>
+  rpc<WorkItem[]>('search_price_items', { q, p_category: category, p_subcategory: subcategory, p_limit: limit, p_work_type: workType });
 export const workCategories = () => rpc<CategoryRow[]>('price_categories');
 export const myWorkItems = (mode: 'frequent' | 'recent') => rpc<WorkItem[]>('my_price_items', { p_mode: mode, p_limit: 15 });
+
+/** Вид работы (справочник «Виды», миграция 48). */
+export type WorkTypeRow = { id: number; name: string; items: number };
+export const workTypes = () => rpc<WorkTypeRow[]>('list_work_types');
 export const myRecentRequests = async () => (await rpc<{ number: string }[]>('my_recent_requests', { p_limit: 8 })).map((r) => r.number);
 export const suggestCustomNames = (q: string) => rpc<Suggestion[]>('suggest_custom_names', { q });
 export const myEntries = (days = 60) => rpc<MyEntry[]>('my_entries', { p_days: days });

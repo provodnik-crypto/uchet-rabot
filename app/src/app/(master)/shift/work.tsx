@@ -12,27 +12,26 @@ import { Segmented } from '../../../components/Segmented';
 import { StateView } from '../../../components/StateView';
 import { humanError } from '../../../lib/errors';
 import { previewText, requestCard, type RequestCard } from '../../../lib/requests';
-import { myWorkItems, searchWork, workCategories, type CategoryRow, type WorkItem } from '../../../lib/shift';
+import { myWorkItems, searchWork, workTypes, type WorkItem, type WorkTypeRow } from '../../../lib/shift';
 import { TourTarget } from '../../../lib/tour';
 import { colors, font, iconSize, radius, space, stroke, touch } from '../../../theme';
 
-type Tab = 'frequent' | 'recent' | 'categories';
-const tabLabel: Record<Tab, string> = { frequent: 'Часто', recent: 'Недавние', categories: 'Категории' };
+type Tab = 'frequent' | 'recent' | 'types';
+const tabLabel: Record<Tab, string> = { frequent: 'Часто', recent: 'Недавние', types: 'Виды' };
 
-type Row = { type: 'item'; item: WorkItem } | { type: 'group'; label: string; count: number; category: string; subcategory?: string | null };
+type Row = { type: 'item'; item: WorkItem } | { type: 'group'; label: string; count: number; workType: string };
 
 export default function WorkPickerScreen() {
   // работа вносится в эту заявку
   const { requestId, number } = useLocalSearchParams<{ requestId?: string; number?: string }>();
   const [q, setQ] = useState('');
   const [tab, setTab] = useState<Tab>('frequent');
-  const [category, setCategory] = useState<string | null>(null);
-  const [subcategory, setSubcategory] = useState<string | null | undefined>(undefined);
+  const [workType, setWorkType] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const cats = useRef<CategoryRow[] | null>(null);
+  const types = useRef<WorkTypeRow[] | null>(null);
   const reqId = useRef(0);
 
   const searching = q.trim().length > 0;
@@ -54,25 +53,13 @@ export default function WorkPickerScreen() {
     const my = ++reqId.current;
     const run = async (): Promise<Row[]> => {
       if (searching) return (await searchWork(q, null, null, 60)).map((item) => ({ type: 'item', item }));
-      if (tab !== 'categories') return (await myWorkItems(tab)).map((item) => ({ type: 'item', item }));
-      cats.current ??= await workCategories();
-      const all = cats.current;
-      if (!category) {
-        const byCat = new Map<string, number>();
-        for (const c of all) byCat.set(c.category, (byCat.get(c.category) ?? 0) + Number(c.items));
-        return [...byCat].map(([label, count]) => ({ type: 'group', label, count, category: label }));
+      if (tab !== 'types') return (await myWorkItems(tab)).map((item) => ({ type: 'item', item }));
+      types.current ??= await workTypes();
+      const all = types.current;
+      if (!workType) {
+        return all.map((t) => ({ type: 'group', label: t.name, count: Number(t.items), workType: t.name }));
       }
-      const subs = all.filter((c) => c.category === category);
-      if (subcategory === undefined && subs.length > 1) {
-        return subs.map((c) => ({
-          type: 'group',
-          label: c.subcategory ?? 'Без подкатегории',
-          count: Number(c.items),
-          category,
-          subcategory: c.subcategory,
-        }));
-      }
-      return (await searchWork('', category, subcategory ?? null, 200)).map((item) => ({ type: 'item', item }));
+      return (await searchWork('', null, null, 200, workType)).map((item) => ({ type: 'item', item }));
     };
     setLoading(true);
     setError(null);
@@ -85,7 +72,7 @@ export default function WorkPickerScreen() {
       searching ? 250 : 0,
     );
     return () => clearTimeout(t);
-  }, [q, searching, tab, category, subcategory, attempt]);
+  }, [q, searching, tab, workType, attempt]);
 
   const pick = (item: WorkItem) =>
     router.push({
@@ -103,28 +90,24 @@ export default function WorkPickerScreen() {
 
   const notInPrice = () => router.push({ pathname: '/shift/entry', params: { requestId: requestId ?? '', custom: '1', name: q.trim() } });
 
-  const back = () => {
-    if (subcategory !== undefined) setSubcategory(undefined);
-    else setCategory(null);
-  };
+  const back = () => setWorkType(null);
 
-  // Системный Назад поднимается по уровням категорий, а не закрывает весь выбор работы (UX-20).
-  // На корневом уровне и вне «Категорий» ничего не перехватываем — Назад закрывает экран как раньше.
+  // Системный Назад поднимается на список видов, а не закрывает весь выбор работы (UX-20).
+  // На корневом уровне и вне «Видов» ничего не перехватываем — Назад закрывает экран как раньше.
   useEffect(() => {
-    if (searching || tab !== 'categories' || !category) return;
+    if (searching || tab !== 'types' || !workType) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       back();
       return true;
     });
     return () => sub.remove();
-    // back читает subcategory — handler должен обновляться вместе с ней
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searching, tab, category, subcategory]);
+  }, [searching, tab, workType]);
 
   const emptyText = searching
     ? 'В прайсе ничего не нашлось. Нажмите «Работы нет в прайсе».'
     : tab === 'frequent' || tab === 'recent'
-      ? 'Здесь появятся работы, которые вы вносили. Найдите работу поиском или в категориях.'
+      ? 'Здесь появятся работы, которые вы вносили. Найдите работу поиском или во вкладке «Виды».'
       : 'Нет работ';
 
   return (
@@ -168,17 +151,13 @@ export default function WorkPickerScreen() {
                 value={tab}
                 onChange={(t) => {
                   setTab(t);
-                  setCategory(null);
-                  setSubcategory(undefined);
+                  setWorkType(null);
                 }}
               />
             ) : null}
-            {!searching && tab === 'categories' && category ? (
+            {!searching && tab === 'types' && workType ? (
               <Pressable onPress={back} style={styles.crumb}>
-                <Text style={styles.crumbText}>
-                  ← {category}
-                  {subcategory !== undefined ? ` · ${subcategory ?? 'Без подкатегории'}` : ''}
-                </Text>
+                <Text style={styles.crumbText}>← {workType}</Text>
               </Pressable>
             ) : null}
             {error ? <StateView loading={false} error={error} onRetry={() => setAttempt((n) => n + 1)} /> : null}
@@ -195,8 +174,7 @@ export default function WorkPickerScreen() {
           ) : (
             <Card
               onPress={() => {
-                if (!category) setCategory(r.category);
-                else setSubcategory(r.subcategory ?? null);
+                if (!workType) setWorkType(r.workType);
               }}
               style={styles.group}
             >
