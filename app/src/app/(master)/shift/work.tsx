@@ -168,7 +168,7 @@ export default function WorkPickerScreen() {
             <Card onPress={() => pick(r.item)} style={styles.item}>
               <Text style={styles.name}>{r.item.short_name}</Text>
               <Text style={styles.cat} numberOfLines={1}>
-                {[r.item.category, r.item.subcategory].filter(Boolean).join(' · ')} · {r.item.unit_code}
+                {[r.item.subcategory, r.item.unit_code].filter(Boolean).join(' · ')}
               </Text>
             </Card>
           ) : (
