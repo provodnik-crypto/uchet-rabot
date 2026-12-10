@@ -119,6 +119,7 @@ export function RequestList({ q, filter, onFilter, tourId }: Props) {
                 {[
                   photoIds.has(r.id) ? '📷 фото' : null,
                   formatRegistered(r.registered_at),
+                  r.department_name,
                   r.requester_name,
                   r.member ? 'вы напарник' : null,
                   !r.mine && r.assignee_name && r.status === 'waiting' ? `назначена: ${r.assignee_name}` : null,

@@ -228,6 +228,8 @@ export type OpenRequest = {
   description: string | null;
   registered_at: string | null;
   requester_name: string | null;
+  /** Отдел заявки (миграция 50). */
+  department_name: string | null;
   assignee_id: number | null;
   assignee_name: string | null;
   to_contractor: boolean;
