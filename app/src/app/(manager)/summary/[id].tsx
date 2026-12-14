@@ -76,7 +76,7 @@ function RatingRow({ c }: { c: RatingComment }) {
       </View>
       {c.subject ? <Text style={styles.commentSubject} numberOfLines={2}>{c.subject}</Text> : null}
       {c.comment ? <Text style={styles.commentText}>«{c.comment}»</Text> : null}
-      <Text style={styles.commentDate}>{c.on_date.split('-').reverse().join('.')}</Text>
+      <Text style={styles.commentDate}>{c.rater ? `${c.rater} · ` : ''}{c.on_date.split('-').reverse().join('.')}</Text>
     </Pressable>
   );
 }

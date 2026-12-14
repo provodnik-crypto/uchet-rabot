@@ -1,6 +1,5 @@
--- manager_employee_report: детальный отчёт по сотруднику за период для МВСО
--- (деньги/работы/смены/заявки + личный рейтинг + комментарии инициаторов с привязкой к заявке).
--- Показатели денег/работ — в точности как в report_by_employee; оценки — без фильтра магазина (как в списке).
+-- manager_employee_report v2: в комментариях инициаторов видно, кто ставил оценку (rater).
+-- employee_id в request_ratings — оценённый мастер (см. 20261214000003); автор оценки — requests.created_by.
 -- Откат: supabase/rollback/20261214000004_manager_employee_report_down.sql
 
 create or replace function public.manager_employee_report(p_employee bigint, p_from date, p_to date)
@@ -22,9 +21,11 @@ begin
     'rating', rt.rating, 'rating_count', rt.rating_count,
     'comments', coalesce((select jsonb_agg(jsonb_build_object(
                   E'request_id', rr.request_id, E'number', r.number, E'subject', r.operation,
-                  E'score', rr.score, E'comment', rr.comment, E'on_date', rr.created_at::date)
+                  E'score', rr.score, E'comment', rr.comment, E'on_date', rr.created_at::date,
+                  E'rater', cr.display_name)
                   order by rr.created_at desc)
                 from public.request_ratings rr join public.requests r on r.id = rr.request_id
+                left join public.employees cr on cr.id = r.created_by
                 where rr.employee_id = p_employee and rr.created_at::date between p_from and p_to), E'[]'::jsonb))
   into v
   from (select coalesce(sum(pm.share_kop), 0)::bigint as total_kop,

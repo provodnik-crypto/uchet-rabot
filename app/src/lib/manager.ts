@@ -87,6 +87,8 @@ export type RatingComment = {
   score: number;
   comment: string | null;
   on_date: string;
+  /** Инициатор, поставивший оценку (автор заявки). */
+  rater: string | null;
 };
 export type EmployeeReport = {
   name: string;
