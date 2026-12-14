@@ -46,25 +46,29 @@ export default function MasterHome() {
   const notesQ = useFocusQuery(myNotifications, { key: 'home:notes' });
   // тот же список, что во вкладке «Заявки» (общий запас данных)
   const openQ = useFocusQuery(() => openRequests('', 'all'), { key: 'open:all:' });
-  const active = mineQ.data?.find((m) => m.status === 'in_work' && m.responsible) ?? null;
-  const cardQ = useFocusQuery(() => (active ? requestCard({ id: active.id }) : Promise.resolve(null)), {
-    key: `card:${active?.id ?? 0}`,
+  // активные заявки (максимум 3): сервер уже отсортировал — активные сверху
+  const actives = mineQ.data?.filter((m) => m.status === 'in_work' && m.responsible) ?? [];
+  const active = actives[0] ?? null;
+  const cardsQ = useFocusQuery(() => Promise.all(actives.map((a) => requestCard({ id: a.id }))), {
+    key: `cards:${actives.map((a) => a.id).join('+')}`,
     persist: false,
   });
   const [allFeed, setAllFeed] = useState(false);
   const { data: entries } = entriesQ;
   const { data: month } = monthQ;
   const { data: notes } = notesQ;
-  const works = active && cardQ.data?.id === active.id ? cardQ.data.works.filter((w) => w.status !== 'rejected').length : null;
+  const worksOf = (id: number) => {
+    const c = cardsQ.data?.find((x) => x && x.id === id);
+    return c ? c.works.filter((w) => w.status !== 'rejected').length : null;
+  };
   const free = openQ.data?.filter((r) => r.status === 'waiting' && !r.to_contractor && (!r.assignee_id || r.mine)).length ?? null;
   const rejected = entries?.filter((e) => e.status === 'rejected').length ?? 0;
 
   const openCard = (id: number) => router.push({ pathname: '/req/[id]', params: { id: String(id) } });
-  const sendActive = () => active && router.push({ pathname: '/req/send/[id]', params: { id: String(active.id) } });
 
   const feed: FeedItem[] = [
     ...(notes?.returned ?? [])
-      .filter((n) => n.id !== active?.id)
+      .filter((n) => !actives.some((a) => a.id === n.id))
       .map((n) => ({
         key: `r${n.id}`,
         red: true,
@@ -103,7 +107,7 @@ export default function MasterHome() {
       ? [{ key: 'rej', red: true, title: `Отклонено работ: ${rejected}`, text: 'Комментарий МВСО — в «Истории»', onPress: () => router.push('/history') }]
       : []),
     ...(mineQ.data ?? [])
-      .filter((m) => m.id !== active?.id && !m.returned_comment && (m.status === 'paused' || !m.responsible))
+      .filter((m) => !actives.some((a) => a.id === m.id) && !m.returned_comment && (m.status === 'paused' || !m.responsible))
       .map((m) => ({
         key: `p${m.id}`,
         title: m.responsible ? `${requestLabel(m.number)} приостановлена` : `Вы напарник: ${requestLabel(m.number)}`,
@@ -120,15 +124,13 @@ export default function MasterHome() {
     if (focused && entries && month) autoStart('master', entries.length > 0 || month.entries > 0 || month.pending > 0);
   }, [focused, entries, month, autoStart]);
 
-  const returned = !!active?.returned_comment;
-  const day = takenDayNumber(active?.taken_at ?? null);
   const team = teamQ.data;
   const sum = team ? formatKop(team.total_kop).replace(/\s?₽$/, '') : '…';
   const teamMonth = monthName(team?.month ?? storeToday()).split(' ')[0];
 
   return (
     <Screen
-      status={[entriesQ, monthQ, teamQ, mineQ, notesQ, openQ, cardQ]}
+      status={[entriesQ, monthQ, teamQ, mineQ, notesQ, openQ, cardsQ]}
       frame
       tabs
       footer={<BottomTabs />}
@@ -149,41 +151,55 @@ export default function MasterHome() {
         </AppHeader>
       }
     >
-      {/* ---------- Главная карточка: по ситуации ---------- */}
-      {active ? (
-        <TourTarget id="home.active">
-          <View style={styles.main}>
-            <View style={styles.mainHead}>
-              <Text style={styles.caps}>МОЯ ЗАЯВКА СЕЙЧАС</Text>
-              <View style={styles.pills}>
-                <PriorityPill priority={active.priority} />
-                {returned ? <StatusPill tone="returned" label="Вернули" /> : <StatusPill tone="in_work" label="В работе" />}
+      {/* ---------- Мои заявки в работе: до трёх карточек ---------- */}
+      {actives.length ? (
+        actives.map((a, idx) => {
+          const returnedA = !!a.returned_comment;
+          const dayA = takenDayNumber(a.taken_at ?? null);
+          const worksA = worksOf(a.id);
+          const card = (
+            <View style={[styles.main, idx > 0 && styles.mainNext]}>
+              <View style={styles.mainHead}>
+                <Text style={styles.caps}>
+                  {idx === 0 ? (actives.length > 1 ? `МОИ ЗАЯВКИ · ${actives.length} ИЗ 3` : 'МОЯ ЗАЯВКА СЕЙЧАС') : 'ЕЩЁ В РАБОТЕ'}
+                </Text>
+                <View style={styles.pills}>
+                  <PriorityPill priority={a.priority} />
+                  {returnedA ? <StatusPill tone="returned" label="Вернули" /> : <StatusPill tone="in_work" label="В работе" />}
+                </View>
               </View>
+              <View style={styles.mainBody}>
+                <Text style={styles.number} selectable>
+                  {requestLabel(a.number)}
+                </Text>
+                <Text style={styles.summary} numberOfLines={3}>
+                  {a.operation || previewText(a.description) || 'Без описания'}
+                </Text>
+                {returnedA ? <Text style={styles.returned}>Что исправить: {a.returned_comment}</Text> : null}
+                <Text style={styles.meta}>
+                  {[worksA != null ? `Внесено работ: ${worksA}` : null, dayA ? `${dayA}-й день` : null].filter(Boolean).join(' · ') || 'В работе'}
+                </Text>
+                {a.pause_request ? <Text style={styles.meta}>Запрос на приостановку у МВСО</Text> : null}
+              </View>
+              {returnedA ? (
+                <BigButton title="Исправить" variant="dark" size="big" onPress={() => openCard(a.id)} />
+              ) : (
+                <>
+                  <BigButton title="Продолжить" variant="dark" size="big" onPress={() => openCard(a.id)} />
+                  <BigButton title="Отправить на проверку" size="mid" disabled={worksA === 0} onPress={() => router.push({ pathname: '/req/send/[id]', params: { id: String(a.id) } })} />
+                  {worksA === 0 ? <Text style={styles.meta}>Чтобы отправить, добавьте хотя бы одну работу.</Text> : null}
+                </>
+              )}
             </View>
-            <View style={styles.mainBody}>
-              <Text style={styles.number} selectable>
-                {requestLabel(active.number)}
-              </Text>
-              <Text style={styles.summary} numberOfLines={3}>
-                {active.operation || previewText(active.description) || 'Без описания'}
-              </Text>
-              {returned ? <Text style={styles.returned}>Что исправить: {active.returned_comment}</Text> : null}
-              <Text style={styles.meta}>
-                {[works != null ? `Внесено работ: ${works}` : null, day ? `${day}-й день` : null].filter(Boolean).join(' · ') || 'В работе'}
-              </Text>
-              {active.pause_request ? <Text style={styles.meta}>Запрос на приостановку у МВСО</Text> : null}
-            </View>
-            {returned ? (
-              <BigButton title="Исправить" variant="dark" size="big" onPress={() => openCard(active.id)} />
-            ) : (
-              <>
-                <BigButton title="Продолжить" variant="dark" size="big" onPress={() => openCard(active.id)} />
-                <BigButton title="Отправить на проверку" size="mid" disabled={works === 0} onPress={sendActive} />
-                {works === 0 ? <Text style={styles.meta}>Чтобы отправить, добавьте хотя бы одну работу.</Text> : null}
-              </>
-            )}
-          </View>
-        </TourTarget>
+          );
+          return idx === 0 ? (
+            <TourTarget key={a.id} id="home.active">
+              {card}
+            </TourTarget>
+          ) : (
+            <View key={a.id}>{card}</View>
+          );
+        })
       ) : (
         <TourTarget id="home.active">
           <View style={styles.main}>
@@ -245,9 +261,9 @@ export default function MasterHome() {
       {/* ---------- Нет заявки на работу ---------- */}
       <View style={styles.extras}>
         <TourTarget id="req.planned">
-          <BigButton title="Начать работу без заявки" variant="secondary" size="small" disabled={!!active} onPress={() => router.push('/req/new')} />
+          <BigButton title="Начать работу без заявки" variant="secondary" size="small" disabled={actives.length >= 3} onPress={() => router.push('/req/new')} />
         </TourTarget>
-        {active ? <Text style={styles.meta}>Начать работу без заявки можно после отправки {requestLabel(active.number)} на проверку.</Text> : null}
+        {actives.length >= 3 ? <Text style={styles.meta}>Все 3 слота заняты — плановую работу начнёте, когда отправите одну из заявок на проверку.</Text> : null}
         <TourTarget id="req.report">
           <BigButton title="Сообщить о поломке" variant="secondary" size="small" onPress={() => router.push('/req/report')} />
         </TourTarget>
@@ -295,6 +311,7 @@ const styles = StyleSheet.create({
   greet: { fontSize: font.small },
   name: { fontSize: font.header, fontWeight: '700' },
   main: { backgroundColor: colors.card, borderRadius: radius.card, padding: space.s18, gap: space.s12 },
+  mainNext: { marginTop: space.s12 },
   mainHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s8 },
   pills: { flexDirection: 'row', gap: space.s6 },
   mainBody: { gap: space.s4 },

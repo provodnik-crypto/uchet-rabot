@@ -85,9 +85,12 @@ export default function RequestCardScreen() {
   }
 
   const free = r.status === 'waiting' && r.is_open && !r.to_contractor && (!r.assignee_id || r.assignee_id === me?.id);
-  // Правило: одна заявка в работе. Пока есть своя активная — другую не взять (смотреть и писать можно).
+  // Правило: максимум 3 заявки в работе. Смотреть и писать можно всегда, взять — когда есть свободный слот.
+  const myActiveCount = r.my_actives?.length ?? (r.my_active ? 1 : 0);
+  const atCapacity = myActiveCount >= 3;
+  const canTake = free && !atCapacity;
+  // пример своей активной заявки — для перехода из баннера
   const busyWith = r.my_active && r.my_active.id !== r.id ? r.my_active : null;
-  const canTake = free && !busyWith;
   // закрытая заявка — только для просмотра
   const paused = r.status === 'paused' && r.is_responsible && r.is_open;
   const working = r.status === 'in_work' && r.is_responsible && r.is_open;
@@ -159,7 +162,7 @@ export default function RequestCardScreen() {
           <BigButton title={returned ? 'Исправить и отправить' : 'Отправить на проверку'} size="big" disabled={!liveWorks} onPress={send} />
         </TourTarget>
       );
-    else if (paused && (r.hold_reason === 'pause' || r.hold_reason === 'materials') && !r.my_active)
+    else if (paused && (r.hold_reason === 'pause' || r.hold_reason === 'materials') && !atCapacity)
       footer = (
         <BigButton
           title="Продолжить"
@@ -261,7 +264,7 @@ export default function RequestCardScreen() {
         </View>
       ) : null}
 
-      {/* ---------- Занят другой заявкой / приостановлена / запрос ---------- */}
+      {/* ---------- Занят другими заявками / приостановлена / запрос ---------- */}
       {free && busyWith ? (
         <Pressable
           accessibilityRole="button"
@@ -269,7 +272,9 @@ export default function RequestCardScreen() {
           style={({ pressed }) => [styles.banner, pressed && styles.pressed]}
         >
           <Text style={styles.bannerText}>
-            У вас в работе <Text style={styles.bold}>{requestLabel(busyWith.number)}</Text>. Эту можно взять после отправки той на проверку.
+            {atCapacity
+              ? <>У вас уже 3 заявки в работе — отправьте одну на проверку, чтобы взять эту.</>
+              : <>У вас в работе: {myActiveCount} из 3, например <Text style={styles.bold}>{requestLabel(busyWith.number)}</Text>. Эту можно взять сейчас.</>}
           </Text>
         </Pressable>
       ) : null}
@@ -279,8 +284,8 @@ export default function RequestCardScreen() {
           {r.hold_reason === 'materials' ? (
             <Text style={styles.meta}>Вы свободны — можно брать другие заявки. Пришли материалы — нажмите «Продолжить».</Text>
           ) : null}
-          {(r.hold_reason === 'pause' || r.hold_reason === 'materials') && r.my_active ? (
-            <Text style={styles.meta}>Продолжить можно, когда отправите {requestLabel(r.my_active.number)} на проверку.</Text>
+          {(r.hold_reason === 'pause' || r.hold_reason === 'materials') && atCapacity ? (
+            <Text style={styles.meta}>Все 3 слота заняты — продолжите, когда отправите одну из заявок на проверку.</Text>
           ) : null}
         </View>
       ) : null}

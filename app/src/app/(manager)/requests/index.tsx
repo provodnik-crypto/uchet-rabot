@@ -71,7 +71,7 @@ export default function RequestsScreen() {
               const over = long(m.work_days);
               return (
                 <Pressable
-                  key={m.employee_id}
+                  key={`${m.employee_id}-${m.request_id ?? 0}`}
                   accessibilityRole="button"
                   disabled={!m.request_id}
                   onPress={() => m.request_id && router.push({ pathname: '/requests/[id]', params: { id: String(m.request_id), number: m.number ?? '' } })}

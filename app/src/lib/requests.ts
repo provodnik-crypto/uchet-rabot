@@ -326,6 +326,8 @@ export type RequestCard = {
   result_photos?: { path: string; thumb_path: string; at: string }[];
   /** Моя заявка «В работе» (если есть) — пока она есть, другую взять нельзя. */
   my_active?: { id: number; number: string } | null;
+  /** Все активные заявки мастера (до 3) — для лимита «максимум 3 в работе». */
+  my_actives?: { id: number; number: string }[] | null;
   members: { id: number; name: string }[];
   spent_minutes: number;
   time_by_day: { work_date: string; minutes: number; author: string; shift_uuid?: string }[];
