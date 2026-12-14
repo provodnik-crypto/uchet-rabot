@@ -49,7 +49,7 @@ ssh root@188.120.235.129 "unzip -o /tmp/web-deploy.zip -d /opt/uchet/data/app"
 
 ## Проверка после выкладки (выполнена 24.11.2026)
 
-1. `https://lmserv.ru/app/` открывает логин-экран «Учёт работ», SPA-редирект на
+1. `https://lmserv.ru/app/` открывает логин-экран «LM сервис», SPA-редирект на
    `/app/login` работает; прямой адрес `/app/requests/1` открывает приложение.
 2. `/app/manifest.webmanifest` — 200, `Cache-Control: no-cache, must-revalidate`.
 3. `/app/icons/icon-192.png` — 200, `public, max-age=2592000, immutable`.

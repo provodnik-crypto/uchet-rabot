@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
     const zip = zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])), { level: 6 });
 
     return json({
-      file_name: `Учёт работ ${from.split('-').reverse().join('.')}–${to.split('-').reverse().join('.')}.xlsx`,
+      file_name: `LM сервис ${from.split('-').reverse().join('.')}–${to.split('-').reverse().join('.')}.xlsx`,
       base64: toBase64(zip),
       total_kop: totals[0].total_kop,
       pending: totals[0].pending,
