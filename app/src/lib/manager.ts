@@ -75,6 +75,32 @@ export const reportByEmployee = (p: Period) => rpc<EmployeeRow[]>('report_by_emp
 export const reportByMonth = (p: Period) => rpc<MonthRow[]>('report_by_month', { p_from: p.from, p_to: p.to });
 export const reportTotals = async (p: Period) => (await rpc<Totals[]>('report_totals', { p_from: p.from, p_to: p.to }))[0];
 
+/** Рейтинг команды магазина за произвольный период (чёрная плашка в «Сводке»). */
+export type TeamRating = { count: number; avg: number | null; fives: number; fours: number; threes: number; twos: number; ones: number };
+export const managerTeamRating = (p: Period) => rpc<TeamRating>('manager_team_rating', { p_from: p.from, p_to: p.to });
+
+/** Детальный отчёт по сотруднику за период: деньги, работы, смены, заявки, рейтинг и комментарии инициаторов. */
+export type RatingComment = {
+  request_id: number;
+  number: string;
+  subject: string | null;
+  score: number;
+  comment: string | null;
+  on_date: string;
+};
+export type EmployeeReport = {
+  name: string;
+  total_kop: number;
+  entries: number;
+  shifts: number;
+  requests: number;
+  rating: number | null;
+  rating_count: number;
+  comments: RatingComment[];
+};
+export const managerEmployeeReport = (employeeId: number, p: Period) =>
+  rpc<EmployeeReport>('manager_employee_report', { p_employee: employeeId, p_from: p.from, p_to: p.to });
+
 // ---------- Очередь «На оценке» ----------
 export type PendingRow = {
   entry_id: number;

@@ -175,6 +175,9 @@ export default function ManagerHome() {
               {' · '}{ratings.count} {pluralRatings(ratings.count)} за месяц
               {ratings.prev_count > 0 && ratings.prev_avg != null ? ` (в прошлом месяце ★ ${ratings.prev_avg.toFixed(1).replace('.', ',')})` : ''}
             </Text>
+            <Text style={styles.warnDist}>
+              ★5: {ratings.fives} · ★4: {ratings.fours} · ★3: {ratings.threes} · ★2: {ratings.twos} · ★1: {ratings.ones}
+            </Text>
             <Icon name="chevronRight" size={iconSize.small} color={colors.white} />
           </View>
         ) : null}
@@ -321,6 +324,7 @@ const styles = StyleSheet.create({
   warn: { marginTop: space.s6, minHeight: touch.small, borderRadius: radius.small, backgroundColor: colors.darkPanel, paddingHorizontal: space.s12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s8 },
   warnText: { flex: 1, fontSize: font.small, color: colors.white },
   warnStrong: { fontWeight: '700', color: colors.brand },
+  warnDist: { fontSize: font.caption, color: colors.onDarkMuted, marginTop: space.s2 },
   req: { flexDirection: 'row', alignItems: 'center', gap: space.s12, backgroundColor: colors.brand, borderRadius: radius.card, paddingHorizontal: space.s16, paddingVertical: space.s16 },
   reqTitle: { fontSize: font.title, fontWeight: '800' },
   reqSub: { fontSize: font.small, fontWeight: '600', color: colors.black },

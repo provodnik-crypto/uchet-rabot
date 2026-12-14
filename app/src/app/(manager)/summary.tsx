@@ -1,31 +1,34 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Text } from '../../components/Text';
 import { Avatar } from '../../components/Avatar';
 import { Card } from '../../components/Card';
 import { PeriodPicker } from '../../components/PeriodPicker';
 import { Screen } from '../../components/Screen';
 import { StateView } from '../../components/StateView';
-import { awaitingTotals, monthName, presetPeriod, reportByEmployee, reportByMonth, reportTotals, type PeriodPreset } from '../../lib/manager';
+import { awaitingTotals, managerTeamRating, monthName, presetPeriod, reportByEmployee, reportByMonth, reportTotals, type PeriodPreset } from '../../lib/manager';
 import { formatKop } from '../../lib/money';
 import { useEmployeeIcons } from '../../lib/employeeIcons';
 import { useFocusQuery } from '../../lib/useQuery';
-import { colors, font, radius, size, space } from '../../theme';
+import { colors, font, opacity, radius, size, space } from '../../theme';
 
 export default function SummaryScreen() {
   const [preset, setPreset] = useState<PeriodPreset>('month');
   const [period, setPeriod] = useState(presetPeriod('month'));
   const icons = useEmployeeIcons();
+  const router = useRouter();
   // смена периода меняет ключ — данные грузятся заново
   const query = useFocusQuery(
     async () => {
-      const [totals, employees, months, awaiting] = await Promise.all([
+      const [totals, employees, months, awaiting, teamRating] = await Promise.all([
         reportTotals(period),
         reportByEmployee(period),
         reportByMonth(period),
         awaitingTotals(period).catch(() => null),
+        managerTeamRating(period).catch(() => null),
       ]);
-      return { totals, employees, months, awaiting };
+      return { totals, employees, months, awaiting, teamRating };
     },
     { key: `summary:${period.from}:${period.to}` },
   );
@@ -33,6 +36,7 @@ export default function SummaryScreen() {
 
   const maxMonth = Math.max(1, ...(data?.months.map((m) => m.total_kop) ?? [1]));
   const maxEmp = Math.max(1, ...(data?.employees.map((m) => m.total_kop) ?? [1]));
+  const tr = data?.teamRating;
 
   return (
     <Screen status={query}>
@@ -51,12 +55,32 @@ export default function SummaryScreen() {
               </Text>
             ) : null}
             {data.totals.rejected ? <Text style={styles.totalMeta}>Отклонено: {data.totals.rejected}</Text> : null}
+            {tr && tr.count > 0 ? (
+              <>
+                <Text style={styles.teamRating}>
+                  Рейтинг команды: ★ {String(tr.avg).replace('.', ',')} из 5 · {tr.count}{' '}
+                  {tr.count === 1 ? 'оценка' : tr.count < 5 ? 'оценки' : 'оценок'} инициаторов
+                </Text>
+                <Text style={styles.teamDist}>
+                  ★5: {tr.fives} · ★4: {tr.fours} · ★3: {tr.threes} · ★2: {tr.twos} · ★1: {tr.ones}
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.teamRating}>Оценок инициаторов за период нет</Text>
+            )}
           </Card>
 
           <Text style={styles.section}>По сотрудникам</Text>
           {data.employees.length === 0 ? <Text style={styles.meta}>Нет оценённых работ за период</Text> : null}
           {data.employees.map((e) => (
-            <Card key={e.employee_id} style={styles.card}>
+            <Pressable
+              key={e.employee_id}
+              accessibilityRole="button"
+              accessibilityLabel={`${e.display_name}: подробности за период`}
+              onPress={() => router.push({ pathname: '/summary/[id]', params: { id: String(e.employee_id), from: period.from, to: period.to } })}
+              style={({ pressed }) => [pressed && { opacity: opacity.pressed }]}
+            >
+            <Card style={styles.card}>
               <View style={styles.row}>
                 <Avatar name={e.display_name} icon={icons[e.employee_id]} size={size.avatar} />
                 <View style={styles.flex}>
@@ -78,6 +102,7 @@ export default function SummaryScreen() {
               </Text>
               {!e.in_output_chart ? <Text style={styles.meta}>Служебная запись: работы без исполнителя, в диаграмму выработки не входит</Text> : null}
             </Card>
+            </Pressable>
           ))}
           <Text style={styles.meta}>Если работу делали несколько человек, каждому засчитывается его доля; в общем итоге работа считается один раз.</Text>
 
@@ -105,6 +130,8 @@ const styles = StyleSheet.create({
   totalSum: { fontSize: font.sum, fontWeight: '800', color: colors.brand },
   totalMeta: { fontSize: font.small, color: colors.onDarkMuted },
   warn: { fontSize: font.small, color: colors.white, fontWeight: '700' },
+  teamRating: { fontSize: font.small, color: colors.white, fontWeight: '700', marginTop: space.s2 },
+  teamDist: { fontSize: font.small, color: colors.onDarkMuted },
   section: { fontSize: font.small, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', marginTop: space.s8 },
   card: { gap: space.s6 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.s8 },
