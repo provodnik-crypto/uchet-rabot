@@ -257,7 +257,7 @@ export async function listStores(): Promise<StoreRow[]> {
   return (data ?? []) as StoreRow[];
 }
 
-/** Переключить свой магазин (доступно только тестовому аккаунту 60133303). Возвращает название. */
+/** Переключить свой магазин (доступно тестовым аккаунтам 60133303 и 60036577). Возвращает название. */
 export async function switchStore(pStore: number): Promise<string> {
   return rpc<string>('switch_my_store', { p_store: pStore });
 }

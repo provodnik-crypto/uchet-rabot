@@ -89,8 +89,8 @@ export default function ManagerHome() {
   const { data: ratings } = ratingQ;
   const { autoStart } = useTour();
   const focused = useIsFocused();
-  // быстрое переключение магазина (тестовый аккаунт РЭБ 60133303)
-  const canSwitchStores = me?.ldapCode === '60133303';
+  // быстрое переключение магазина (тестовые аккаунты РЭБ 60133303 и РРЭБ 60036577)
+  const canSwitchStores = me?.ldapCode === '60133303' || me?.ldapCode === '60036577';
   const [store, setStore] = useState<{ id: number | null; name: string | null }>({ id: me?.storeId ?? null, name: me?.storeName ?? null });
   const [storePick, setStorePick] = useState(false);
   const [storeList, setStoreList] = useState<StoreRow[] | null>(null);
