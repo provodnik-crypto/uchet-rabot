@@ -15,6 +15,7 @@ import { Screen } from '../../../components/Screen';
 import { StateView } from '../../../components/StateView';
 import { MastersStatus } from '../../../components/Masters';
 import { confirm } from '../../../lib/confirm';
+import { useAuth } from '../../../lib/auth';
 import { formatDate } from '../../../lib/dates';
 import { humanError } from '../../../lib/errors';
 import { requestRow, updateRequest, type RequestRow } from '../../../lib/manager';
@@ -132,11 +133,12 @@ export default function RequestScreen() {
 }
 
 function RequestDetail({ r }: { r: RequestRow }) {
+  const { me } = useAuth();
   const [subject, setSubject] = useState(r.subject ?? '');
   const cardQ = useFocusQuery(() => requestCard({ id: r.id }), { key: `card:${r.id}`, persist: false });
   const { data: card, reload: reloadCard } = cardQ;
   useFocusEffect(useCallback(() => void markRequestRead(r.id), [r.id]));
-  const mastersQ = useFocusQuery(listMasters);
+  const mastersQ = useFocusQuery(() => listMasters(me?.storeId));
   const [assignee, setAssignee] = useState<number | null>(r.assignee_id);
   const [contractor, setContractor] = useState(r.to_contractor);
   const [isOpen, setIsOpen] = useState(r.is_open);

@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { humanError } from '../../../lib/errors';
+import { useAuth } from '../../../lib/auth';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/Text';
 import { BigButton } from '../../../components/BigButton';
@@ -21,6 +22,7 @@ import { colors, font, opacity, radius, space, stroke, touch } from '../../../th
 import { DueLine } from '../../../components/DueLine';
 
 export default function RequestsScreen() {
+  const { me } = useAuth();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<RequestStatusFilter>('open');
   const params = useLocalSearchParams<{ lifecycle?: LifecycleStatus | 'pause_request' | 'materials' | 'stale' }>();
@@ -51,7 +53,7 @@ export default function RequestsScreen() {
   const long = (days: number | null | undefined) => days != null && days > limit;
   const [priority, setPriority] = useState<Priority | null>(null);
   const [employee, setEmployee] = useState<number | null>(null);
-  const { data: masters } = useFocusQuery(listMasters);
+  const { data: masters } = useFocusQuery(() => listMasters(me?.storeId));
   const query = useFocusQuery(() => listRequests(q, status, { lifecycle, priority, employee }), {
     key: `requests:${status}:${lifecycle ?? ''}:${priority ?? ''}:${employee ?? ''}:${q}`,
     persist: !q,

@@ -304,7 +304,7 @@ export default function RequestCardScreen() {
       {/* ---------- Панели действий ---------- */}
       {panel === 'take' ? (
         <ScrollIntoView>
-          <TakePanel requestId={r.id} meId={me?.id ?? 0} onDone={done} onCancel={() => setPanel(null)} />
+          <TakePanel requestId={r.id} meId={me?.id ?? 0} storeId={me?.storeId ?? null} onDone={done} onCancel={() => setPanel(null)} />
         </ScrollIntoView>
       ) : null}
       {panel === 'pause' ? (
@@ -403,8 +403,8 @@ export default function RequestCardScreen() {
 }
 
 /** «Взять в работу»: напарники (если работаете вместе). */
-function TakePanel({ requestId, meId, onDone, onCancel }: { requestId: number; meId: number; onDone: () => void; onCancel: () => void }) {
-  const mastersQ = useFocusQuery(listMasters);
+function TakePanel({ requestId, meId, storeId, onDone, onCancel }: { requestId: number; meId: number; storeId: number | null; onDone: () => void; onCancel: () => void }) {
+  const mastersQ = useFocusQuery(() => listMasters(storeId));
   const masters = mastersQ.data ?? [];
   const [members, setMembers] = useState<number[]>([]);
   const [err, setErr] = useState<string | null>(null);

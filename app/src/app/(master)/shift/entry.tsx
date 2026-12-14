@@ -88,7 +88,7 @@ export default function EntryScreen() {
   const [refsError, setRefsError] = useState<string | null>(null);
   const loadRefs = () => {
     setRefsError(null);
-    Promise.all([listMasters(), listUnits()])
+    Promise.all([listMasters(me?.storeId), listUnits()])
       .then(([masters, units]) => {
         setRefs({ masters, units });
       })

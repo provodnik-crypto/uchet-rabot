@@ -103,13 +103,11 @@ export function submitShift(payload: { client_uuid: string; work_date: string; e
   return rpc<{ shift_id: number; entries: number; pending: number }>('submit_shift', { payload });
 }
 
-export async function listMasters(): Promise<Person[]> {
-  const { data, error } = await supabase
-    .from('employees')
-    .select('id, display_name')
-    .eq('role', 'master')
-    .eq('is_active', true)
-    .order('display_name');
+/** Мастера для выбора (напарники, помощники, назначение). Магазин передаём свой — чужие не видны. */
+export async function listMasters(storeId?: number | null): Promise<Person[]> {
+  let q = supabase.from('employees').select('id, display_name').eq('role', 'master').eq('is_active', true);
+  if (storeId != null) q = q.eq('store_id', storeId);
+  const { data, error } = await q.order('display_name');
   if (error) throw error;
   return data as Person[];
 }

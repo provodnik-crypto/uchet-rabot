@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { formatDate } from '../lib/dates';
 import { humanError } from '../lib/errors';
+import { useAuth } from '../lib/auth';
 import { setWorkHelpers, splitMyWork, workHelperIds, type RequestWork } from '../lib/requests';
 import { formatQuantity, listMasters, parseQuantity, type Person } from '../lib/shift';
 import { useFocusQuery, type QueryState } from '../lib/useQuery';
@@ -35,7 +36,8 @@ export function WorkHelpers({
   editable: boolean;
   onChanged: () => void;
 }) {
-  const mastersQ = useFocusQuery(listMasters);
+  const { me } = useAuth();
+  const mastersQ = useFocusQuery(() => listMasters(me?.storeId));
   const masters = mastersQ.data ?? [];
   const names = new Map(masters.map((m) => [m.id, m.display_name]));
   if (!works.length) return null;

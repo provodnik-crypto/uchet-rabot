@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { humanError } from '../lib/errors';
+import { useAuth } from '../lib/auth';
 import { stripContacts } from '../lib/itsm';
 import { attachCreatedPhotos, createManualRequest } from '../lib/requests';
 import type { DraftPhoto } from '../lib/workPhotos';
@@ -20,7 +21,8 @@ import { MastersStatus } from './Masters';
  * Мастер — заявка сразу «В работе» у него; руководитель — «Ожидает», можно сразу назначить мастеру.
  */
 export function ManualRequestForm({ manager, onCreated }: { manager: boolean; onCreated: (r: { id: number; number: string; queued?: boolean }) => void }) {
-  const mastersQ = useFocusQuery(() => (manager ? listMasters() : Promise.resolve([])));
+  const { me } = useAuth();
+  const mastersQ = useFocusQuery(() => (manager ? listMasters(me?.storeId) : Promise.resolve([])));
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [assignee, setAssignee] = useState<number | null>(null);
