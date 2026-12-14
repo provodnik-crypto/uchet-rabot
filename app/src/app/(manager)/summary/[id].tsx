@@ -28,19 +28,20 @@ export default function EmployeeReportScreen() {
       {r ? (
         <>
           <Card style={styles.total}>
-            <Text style={styles.totalLabel}>Выполнено работ на сумму</Text>
-            <Text style={styles.totalSum}>{formatKop(r.total_kop)}</Text>
-            <Text style={styles.totalMeta}>работ: {r.entries} · заявок: {r.requests} · смен: {r.shifts}</Text>
+            <View style={styles.sumLine}>
+              <Text style={styles.totalLabel}>Выполнено работ</Text>
+              <Text style={styles.totalSum}>{formatKop(r.total_kop)}</Text>
+            </View>
             <Text style={styles.totalMeta}>
-              в среднем за смену: {formatKop(perShiftSum)} · работ за смену: {worksPerShift}
+              работ: {r.entries} · заявок: {r.requests} · смен: {r.shifts} · в смену: {formatKop(perShiftSum)} · {worksPerShift} работ
             </Text>
             {r.rating_count > 0 && r.rating != null ? (
               <Text style={styles.ratingDark}>
-                Оценки инициаторов: ★ {String(r.rating).replace('.', ',')} из 5 · {r.rating_count}{' '}
+                ★ {String(r.rating).replace('.', ',')} из 5 · {r.rating_count}{' '}
                 {r.rating_count === 1 ? 'оценка' : r.rating_count < 5 ? 'оценки' : 'оценок'}
               </Text>
             ) : (
-              <Text style={styles.ratingDark}>Оценок инициаторов за период нет</Text>
+              <Text style={styles.ratingDark}>Оценок за период нет</Text>
             )}
           </Card>
 
@@ -82,7 +83,8 @@ function RatingRow({ c }: { c: RatingComment }) {
 }
 
 const styles = StyleSheet.create({
-  total: { gap: space.s4, backgroundColor: colors.black },
+  total: { gap: space.s2, backgroundColor: colors.black, padding: space.s12 },
+  sumLine: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.s8 },
   totalLabel: { fontSize: font.small, color: colors.onDarkMuted },
   totalSum: { fontSize: font.sum, fontWeight: '800', color: colors.brand },
   totalMeta: { fontSize: font.small, color: colors.onDarkMuted },
